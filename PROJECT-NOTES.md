@@ -14,7 +14,7 @@ Duck hunting for the TV. The phone is the gun: you aim by pointing it, Wii-zappe
 - Message namespace: `urn:x-cast:com.grindtime.ducks`. PeerJS peer id: `gtducks-<code>`.
 
 ## How it plays
-- 3 rounds (Dawn, Midday, Sunset), 6 flocks per round, 3 shells per hunter per flock. Everyone shoots at once; first hit takes the duck.
+- 3 rounds (Dawn, Midday, Sunset), 6 flocks per round, unlimited shots (set SHELLS = 3 in index.html for classic 3 per flock). Everyone shoots at once; first hit takes the duck.
 - Flock size grows with players (2 ducks solo, up to 4). Ducks get faster each round, and escape sooner.
 - Mallard 500, Canada goose 300 (big, slow), blue-winged teal 1000 (small, zig-zags), golden duck 2500 (rare, round 2+). Round 2 pays x1.5, round 3 x2. Two ducks with one shot pays double.
 - If every hunter is out of shells, the flock bails early.

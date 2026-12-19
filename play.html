@@ -267,7 +267,7 @@ function render(){
 }
 function renderShells(){
   const box=$('#shells'); box.innerHTML='';
-  if(!st||st.phase!=='play'){ for(let i=0;i<SHELLS;i++) box.appendChild(document.createElement('i')); const s=document.createElement('span'); s.textContent='∞'; box.appendChild(s); $('#fire').classList.remove('empty'); return; }
+  if(!st||st.phase!=='play'||!(st.shells>=0)){ for(let i=0;i<SHELLS;i++) box.appendChild(document.createElement('i')); const s=document.createElement('span'); s.textContent='∞'; box.appendChild(s); $('#fire').classList.remove('empty'); return; }
   for(let i=0;i<SHELLS;i++){ const e=document.createElement('i'); if(i>=st.shells) e.className='x'; box.appendChild(e); }
   $('#fire').classList.toggle('empty',st.shells<=0);
 }
