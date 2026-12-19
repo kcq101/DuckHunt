@@ -82,6 +82,15 @@ body.tv #over .btns{display:none}
   #hud{font-size:15px;gap:8px;padding:6px 12px}#hud .disp{font-size:16px}#tally i{width:9px;height:9px}
   .pl{font-size:15px;padding:6px 10px}.pl .sh b{width:6px;height:15px}
 }
+@media (max-height:520px){   /* phone held sideways: compact lobby so the buttons fit */
+  #lobby{padding:2vh 3vw}
+  #lobby .wrap{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:3vw}
+  .neon{font-size:min(15vh,60px)}#lobby h1 small{font-size:18px;margin-top:6px}#lobby h1 em{display:none}
+  #lobby ol{display:none}#plist{margin:10px 0;min-height:0}
+  .btns{gap:8px}button{min-height:42px;padding:8px 14px;font-size:16px}
+  .card{padding:12px}#qr{min-height:0;min-width:0;padding:6px}#qr img,#qr canvas{width:min(34vh,150px)!important;height:auto!important}
+  .code{font-size:30px;margin:8px 0 2px}.url,#lobby .fine:last-child{display:none}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important}}
 </style>
 </head>
@@ -621,7 +630,9 @@ function onClose(conn){
 
 /* ---------------- mouse / touch player (laptop or solo on a phone) */
 let localP=null;
-function addLocal(){ if(localP) return localP; localP=addPlayer('You',null,'local',true); document.body.classList.add('mouse'); renderPlist(); renderBar(); toast('Mouse player added. Click to shoot.'); return localP; }
+const TOUCH=matchMedia('(pointer:coarse)').matches;
+if(TOUCH) $('#mouseBtn').textContent='Play on this phone';
+function addLocal(){ if(localP) return localP; localP=addPlayer('You',null,'local',true); document.body.classList.add('mouse'); renderPlist(); renderBar(); toast(TOUCH?'You’re in. Tap Start, then tap the ducks.':'Mouse player added. Click to shoot.'); return localP; }
 function pointerAim(e){ if(!localP) return; localP.tx=(e.clientX-W/2)/(W/2); localP.ty=(H/2-e.clientY)/(W/2); localP.seen=performance.now(); }
 cv.addEventListener('pointermove',pointerAim);
 cv.addEventListener('pointerdown',e=>{ sfx.init(); if(!localP) return; pointerAim(e); const [x,y]=toScreen(localP.tx,localP.ty); localP.ax=x; localP.ay=y; shoot(localP,localP.tx,localP.ty); });
