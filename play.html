@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b0d1c">
+<title>GrindTime Ducks Controller</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One+SC&family=Barlow:wght@500;600;800&family=Yellowtail&display=swap" rel="stylesheet">
+<style>
+/* GrindTime Ducks - phone gun */
+:root{--red:#e23b3f;--blaze:#ff6a13;--cream:#f8efdc;--navy:#151936;--navy2:#0b0d1c;--gold:#ffc94a;--ink:#1b1613;--me:#ff4d5e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--navy2);color:var(--cream);font:17px/1.4 Barlow,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+body{padding:env(safe-area-inset-top) 14px calc(env(safe-area-inset-bottom) + 10px);display:flex;flex-direction:column;min-height:100%;min-height:100dvh}
+.disp{font-family:"Bowlby One SC",Impact,sans-serif;font-weight:400;letter-spacing:.02em}
+header{display:flex;align-items:center;gap:10px;padding:8px 0}
+header b{font-family:Yellowtail,cursive;font-weight:400;font-size:30px;color:#ffe6e8;text-shadow:0 0 6px #ff4a58,0 0 16px #ff2436}
+header .tag{font-family:"Bowlby One SC",Impact,sans-serif;font-size:14px;letter-spacing:.2em;color:#fff1c9;text-shadow:0 0 8px #ff8a2e}
+#ver{font-size:12px;opacity:.45;font-weight:600}
+#room{margin-left:auto;font-weight:800;letter-spacing:.12em;opacity:.8}
+#dot{width:11px;height:11px;border-radius:50%;background:#777}
+#dot.on{background:#38d07c}#dot.wait{background:var(--gold)}
+section{display:none;flex:1;flex-direction:column;gap:12px;min-height:0}
+section.on{display:flex}
+h2{margin:6px 0 0;font-size:30px;line-height:1.05}
+p{margin:0}
+input{font:inherit;font-size:20px;width:100%;padding:14px;border-radius:12px;border:2px solid transparent;background:var(--cream);color:var(--ink);-webkit-user-select:text;user-select:text}
+input:focus{outline:none;border-color:var(--gold)}
+label{font-weight:600;font-size:15px;opacity:.85}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:52px;padding:12px 18px;font-weight:800;font-size:20px;touch-action:manipulation;color:inherit}
+.go{background:var(--red);color:#fff;box-shadow:0 5px 0 #8e1f22}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 #8e1f22}
+.ghost{background:rgba(248,239,220,.12);color:var(--cream)}
+.note{font-size:14px;opacity:.7}
+
+/* the gun */
+.stat{display:flex;justify-content:space-between;align-items:flex-end;background:var(--navy);border-radius:14px;padding:10px 14px;border-left:6px solid var(--me)}
+.stat small{display:block;font-size:13px;font-weight:600;opacity:.7;text-transform:uppercase;letter-spacing:.08em}
+.stat b{font-family:"Bowlby One SC",Impact,sans-serif;font-weight:400;font-size:24px;line-height:1.1}
+.stat .r{text-align:right}
+.stat .r b{color:var(--gold);font-size:28px}
+.row{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+#shells{display:flex;gap:8px;align-items:center}
+#shells i{width:18px;height:40px;border-radius:5px 5px 3px 3px;background:linear-gradient(var(--red) 0 64%,#d9a93a 64%);box-shadow:inset -4px 0 0 rgba(0,0,0,.18);transition:opacity .15s}
+#shells i.x{opacity:.14}
+#shells span{font-weight:800;font-size:18px;opacity:.8}
+#rank{font-weight:800;font-size:18px;opacity:.85}
+#fire{position:relative;flex:1 1 auto;min-height:200px;border-radius:28px;background:radial-gradient(circle at 50% 40%,#ff9a52,var(--blaze) 55%,#b8420a);box-shadow:0 10px 0 #7d2c06,0 18px 40px rgba(0,0,0,.45);display:grid;place-items:center;align-content:center;gap:4px;text-align:center;touch-action:none;color:#fff;overflow:hidden}
+#fire svg{width:min(34vw,150px);height:auto;opacity:.95;filter:drop-shadow(0 3px 0 rgba(0,0,0,.2))}
+#fire .disp{font-size:42px;line-height:1;text-shadow:0 3px 0 rgba(0,0,0,.2)}
+#fire small{font-weight:600;font-size:15px;opacity:.92}
+#fire.bang{transform:translateY(6px) scale(.985);box-shadow:0 4px 0 #7d2c06,0 0 0 8px rgba(255,201,74,.6);background:radial-gradient(circle at 50% 40%,#fff3c4,var(--gold) 55%,#c88a10)}
+#fire.empty{filter:grayscale(.8) brightness(.7)}
+#fire.hit::after{content:attr(data-pts);position:absolute;top:14%;left:0;right:0;font-family:"Bowlby One SC",Impact,sans-serif;font-size:34px;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.3);animation:up .8s ease forwards}
+@keyframes up{from{opacity:1;transform:translateY(12px)}to{opacity:0;transform:translateY(-30px)}}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tools button{min-height:56px;background:var(--navy);border:2px solid rgba(255,201,74,.35)}
+.tools button:active{background:var(--gold);color:var(--ink)}
+#more{background:rgba(248,239,220,.07);border-radius:12px;padding:10px 14px;display:grid;gap:8px}
+#more[hidden]{display:none}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px}
+input[type=range]{width:100%;padding:0;background:none;accent-color:var(--gold)}
+.scale{display:flex;justify-content:space-between;font-size:13px;opacity:.7;margin-top:-4px}
+#startBtn[hidden]{display:none}
+
+/* first-time aim coach */
+#coach{position:fixed;inset:0;background:rgba(8,9,20,.96);z-index:8;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
+#coach.on{display:flex}
+#coach h3{margin:0;font-family:"Bowlby One SC",Impact,sans-serif;font-weight:400;font-size:28px;line-height:1.1}
+#coach p{max-width:340px;opacity:.85}
+#coach .big{width:min(78vw,320px);min-height:88px;font-size:30px;font-family:"Bowlby One SC",Impact,sans-serif;font-weight:400;background:var(--gold);color:var(--ink);box-shadow:0 6px 0 #a07514}
+#coach .big:active{transform:translateY(3px);box-shadow:0 3px 0 #a07514}
+#coach .skip{background:none;font-size:15px;font-weight:600;opacity:.6;min-height:36px}
+
+#over h2{font-size:34px}
+#stand p{font-size:21px;display:flex;justify-content:space-between;border-bottom:1px solid rgba(248,239,220,.12);padding:8px 0}
+#stand p span{opacity:.6;font-size:15px;margin-left:6px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 18px);background:var(--cream);color:var(--ink);padding:14px 16px;border-radius:12px;font-weight:800;font-size:20px;text-align:center;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;z-index:9}
+#toast.on{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><i id="dot"></i><b>GrindTime</b><span class="tag">DUCKS</span><span id="ver">v1</span><span id="room"></span></header>
+
+<section id="join" class="on">
+  <h2 class="disp">Load up</h2>
+  <div id="codeWrap"><label for="code">Code on the TV</label><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD"></div>
+  <div><label for="name">Your name</label><input id="name" maxlength="12" autocomplete="nickname" placeholder="Kevin"></div>
+  <button class="go" id="joinBtn">Join</button>
+  <p class="note" id="castHint" hidden style="opacity:1;color:#ffe2a8;font-size:16px">Your TV is starting. Type the 4-letter code it shows.</p>
+  <p class="note">Your phone will ask to use motion sensors. Tap Allow so you can aim. Hold on tight.</p>
+</section>
+
+<section id="gun">
+  <div class="stat"><div><small id="phaseT">Lobby</small><b id="bigT">Practice</b></div><div class="r"><small>Score</small><b id="score">0</b></div></div>
+  <div class="row"><div id="shells"></div><span id="rank"></span></div>
+  <button class="go" id="startBtn">Start game</button>
+  <div id="fire" role="button" aria-label="Fire">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"><circle cx="50" cy="50" r="30"/><path d="M50 8v22M50 70v22M8 50h22M70 50h22"/></g><circle cx="50" cy="50" r="6" fill="#fff"/></svg>
+    <span class="disp">FIRE</span><small id="fireSub">tap anywhere on orange</small>
+  </div>
+  <div class="tools"><button id="centerBtn">◎ Center</button><button id="moreBtn">Aim settings</button></div>
+  <div id="more" hidden>
+    <div class="opt"><label for="span">Aim speed</label><span id="holdT" class="note"></span></div>
+    <input type="range" id="span" min="6" max="26" step="1">
+    <div class="scale"><span>Twitchy</span><span>Steady</span></div>
+    <p class="note">Steady means bigger moves to cross the TV. If the crosshair drifts, point at the middle of the TV and tap Center.</p>
+  </div>
+</section>
+
+<section id="over">
+  <h2 class="disp" id="overT">Game over</h2>
+  <div id="stand"></div>
+  <button class="go" id="againBtn">Play again</button>
+</section>
+
+<div id="coach">
+  <svg viewBox="0 0 220 150" width="220" aria-hidden="true">
+    <rect x="30" y="8" width="160" height="92" rx="6" fill="#1d2550" stroke="#f8efdc" stroke-width="4"/>
+    <circle cx="110" cy="54" r="13" fill="none" stroke="#ffc94a" stroke-width="4"/><circle cx="110" cy="54" r="3" fill="#ffc94a"/>
+    <path d="M110 140 L110 74" stroke="#ffc94a" stroke-width="3" stroke-dasharray="5 6"/>
+    <rect x="96" y="112" width="28" height="36" rx="5" fill="#f8efdc"/><rect x="100" y="117" width="20" height="24" rx="2" fill="#ff6a13"/>
+  </svg>
+  <h3>Point at the middle of the TV</h3>
+  <p>Hold your phone like a remote, top edge toward the TV. Holding it like a camera works too. Then tap Center.</p>
+  <button class="big" id="coachCenter">CENTER</button>
+  <button class="skip" id="coachSkip">My phone won’t aim, use touch instead</button>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const load=k=>{try{return localStorage.getItem(k)}catch(e){return null}}, save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const qs=new URLSearchParams(location.search);
+const D=Math.PI/180, SHELLS=3;
+let code=(qs.get('r')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
+let cid=load('gd-cid'); if(!cid){ cid=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()); save('gd-cid',cid); }
+let span=+load('gd-span')||14;
+let peer=null, conn=null, st=null, wake=null, retryT=null;
+
+$('#code').value=code; if(code) $('#codeWrap').style.display='none';
+if(qs.has('cast')) $('#castHint').hidden=false;
+$('#name').value=load('gd-name')||'';
+$('#room').textContent=code;
+$('#span').value=span;
+
+function show(id){ $$('section').forEach(s=>s.classList.toggle('on',s.id===id)); }
+let toastT=0; function toast(t,ms=1800){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('on'),ms); }
+function dot(s){ $('#dot').className=s; }
+const buzz=p=>{ try{ if(navigator.vibrate) navigator.vibrate(p); }catch(e){} };
+
+/* ---- aiming: phone orientation -> where it points -> crosshair on the TV */
+// One Euro filter: smooth when you hold still, quick when you swing
+function OneEuro(minCut,beta,dCut=1){ let x=null,dx=0,tp=0; const a=(fc,dt)=>1/(1+1/(2*Math.PI*fc*dt));
+  return { f(v,t){ if(x===null){ x=v; tp=t; return v; } const dt=Math.max(.001,t-tp); tp=t; dx+=a(dCut,dt)*((v-x)/dt-dx); x+=a(minCut+beta*Math.abs(dx),dt)*(v-x); return x; }, reset(){ x=null; dx=0; } }; }
+const fx=OneEuro(2.2,1.6), fy=OneEuro(2.2,1.6);
+let vec=null, hold=load('gd-hold')||'remote', yaw0=0, pitch0=0, centered=false, gotOri=false, touchAim=false;
+let aim={x:0,y:0}, hist=[], sendT=0;
+function vectors(e){                      // world-frame direction of the phone's top edge and of its back
+  const a=(e.alpha||0)*D, b=(e.beta||0)*D, g=(e.gamma||0)*D;
+  const ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),cg=Math.cos(g),sg=Math.sin(g);
+  return {top:[-sa*cb, ca*cb, sb], back:[-(ca*sg+sa*sb*cg), -(sa*sg-ca*sb*cg), -(cb*cg)]};
+}
+const yawPitch=v=>[Math.atan2(v[0],v[1])/D, Math.asin(clamp(v[2],-1,1))/D];
+const wrap=d=>((d+540)%360)-180;
+function onOri(e){
+  if(e.alpha==null&&e.beta==null) return;
+  gotOri=true; vec=vectors(e);
+  if(!centered||touchAim) return;
+  const [y,p]=yawPitch(vec[hold==='camera'?'back':'top']), t=performance.now()/1000;
+  const nx=clamp(wrap(y-yaw0)/span,-1.25,1.25), ny=clamp((p-pitch0)/span,-.8,.8);
+  setAim(fx.f(nx,t),fy.f(ny,t));
+}
+function setAim(x,y){
+  aim={x,y}; const now=performance.now(); hist.push({t:now,x,y}); while(hist.length&&hist[0].t<now-400) hist.shift();
+  if(now-sendT>30){ sendT=now; send({t:'aim',x:+x.toFixed(4),y:+y.toFixed(4)}); }
+}
+function aimBefore(ms){ const t=performance.now()-ms; for(let i=hist.length-1;i>=0;i--) if(hist[i].t<=t) return hist[i]; return aim; }
+function center(){
+  if(!vec){ toast('No motion yet. Tap Allow, or use touch aiming.',2600); return; }
+  const tz=Math.abs(vec.top[2]), bz=Math.abs(vec.back[2]);
+  hold=tz<=bz?'remote':'camera'; save('gd-hold',hold);
+  [yaw0,pitch0]=yawPitch(vec[hold==='camera'?'back':'top']);
+  centered=true; touchAim=false; fx.reset(); fy.reset(); aim={x:0,y:0}; hist=[];
+  send({t:'center'}); buzz(30); $('#coach').classList.remove('on'); renderHold();
+  toast(hold==='camera'?'Centered · holding like a camera':'Centered · holding like a remote',1400);
+}
+function renderHold(){ $('#holdT').textContent=touchAim?'Touch aiming':hold==='camera'?'Held like a camera':'Held like a remote';
+  $('#fireSub').textContent=touchAim?'drag to aim · tap to fire':'tap anywhere on orange'; }
+
+/* ---- join & connection (same as the bowling controller) */
+$('#joinBtn').onclick=async()=>{
+  const name=$('#name').value.replace(/\s+/g,' ').trim().slice(0,12)||'Hunter';
+  code=($('#code').value||code).toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
+  if(code.length!==4){ toast('Enter the 4-letter code from the TV'); return; }
+  save('gd-name',name); $('#room').textContent=code;
+  try{ if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function') await DeviceOrientationEvent.requestPermission(); }catch(e){}
+  addEventListener('deviceorientation',onOri);
+  setTimeout(()=>{ if(!gotOri){ addEventListener('deviceorientationabsolute',onOri); } },1200);
+  setTimeout(()=>{ if(!gotOri&&!centered){ useTouch(); toast('Motion sensors are off, so drag the orange pad to aim',3200); } },2600);
+  keepAwake(); connect(); toast('Connecting…');
+  show('gun'); render(); if(!centered&&!touchAim) $('#coach').classList.add('on');
+};
+async function keepAwake(){ try{ if(navigator.wakeLock&&!wake){ wake=await navigator.wakeLock.request('screen'); wake.addEventListener('release',()=>wake=null); } }catch(e){} }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ keepAwake(); if(code&&(!conn||!conn.open)) connect(); } });
+function connect(){
+  if(typeof Peer==='undefined'){ toast('Couldn’t load. Check your connection.'); return; }
+  dot('wait');
+  if(!peer||peer.destroyed){
+    peer=new Peer();
+    peer.on('open',openConn);
+    peer.on('disconnected',()=>{ try{ peer.reconnect(); }catch(e){} });
+    peer.on('error',e=>{
+      if(e.type==='peer-unavailable'){ dot(''); show('join'); $('#coach').classList.remove('on'); $('#codeWrap').style.display=''; toast(`No TV found for ${code}. Check the code.`,3000); }
+      else retry();
+    });
+  } else if(peer.open) openConn();
+}
+function openConn(){
+  if(conn){ try{conn.close()}catch(e){} }
+  conn=peer.connect('gtducks-'+code.toLowerCase(),{reliable:true});
+  conn.on('open',()=>{ dot('on'); conn.send({t:'hello',name:load('gd-name')||'Hunter',cid}); if(centered) send({t:'aim',x:aim.x,y:aim.y}); });
+  conn.on('data',onData);
+  conn.on('close',()=>{ dot('wait'); retry(); });
+  conn.on('error',retry);
+}
+function retry(){ if(retryT) return; retryT=setTimeout(()=>{ retryT=null; if(!conn||!conn.open) connect(); },2000); }
+function send(m){ if(conn&&conn.open){ try{conn.send(m)}catch(e){} } }
+
+/* ---- messages from the TV */
+function onData(m){
+  if(!m||typeof m!=='object') return;
+  if(m.t==='state'){ const was=st&&st.phase; st=m; render(); if(was&&was!=='play'&&m.phase==='play') buzz([40,60,40]); }
+  else if(m.t==='shot'){ if(st) st.shells=m.shells; renderShells();
+    if(m.hit){ const f=$('#fire'); f.dataset.pts=m.double?`DOUBLE +${m.pts}`:(m.pts?`+${m.pts}`:'HIT!'); f.classList.remove('hit'); void f.offsetWidth; f.classList.add('hit'); buzz(m.double?[30,40,30,40,90]:[30,40,80]); } }
+  else if(m.t==='empty'){ toast('Click! Out of shells',1200); buzz(10); }
+  else if(m.t==='full') toast('The blind is full (6 hunters)',3000);
+}
+function render(){
+  if(!st){ show('gun'); $('#phaseT').textContent='Connecting'; $('#bigT').textContent='Hang on…'; renderShells(); return; }
+  document.documentElement.style.setProperty('--me',st.color||'#ff4d5e');
+  if(st.phase==='over'){
+    show('over'); const box=$('#stand'); box.innerHTML='';
+    (st.standings||[]).forEach(([n,s,acc],i)=>{ const r=document.createElement('p'); const l=document.createElement('b'); l.textContent=`${i+1}. ${n}`; const a=document.createElement('span'); a.textContent=`${acc}%`; l.appendChild(a); const v=document.createElement('b'); v.textContent=s; r.append(l,v); box.appendChild(r); });
+    $('#overT').textContent=st.standings&&st.standings.length>1?`${st.standings[0][0]} wins!`:'Game over';
+    return;
+  }
+  show('gun');
+  $('#score').textContent=st.score||0;
+  if(st.phase==='lobby'){
+    $('#phaseT').textContent=`Lobby · ${st.n} hunter${st.n===1?'':'s'}`; $('#bigT').textContent='Practice shots';
+    $('#startBtn').hidden=false; $('#rank').textContent='';
+  } else {
+    $('#phaseT').textContent=`Round ${st.round} of ${st.rounds}`;
+    $('#bigT').textContent=st.sub==='round'?'Get ready…':`Flock ${st.wave} of ${st.waves}`;
+    $('#startBtn').hidden=true; $('#rank').textContent=st.n>1?`#${st.rank} of ${st.n}`:'';
+  }
+  renderShells();
+}
+function renderShells(){
+  const box=$('#shells'); box.innerHTML='';
+  if(!st||st.phase!=='play'){ for(let i=0;i<SHELLS;i++) box.appendChild(document.createElement('i')); const s=document.createElement('span'); s.textContent='∞'; box.appendChild(s); $('#fire').classList.remove('empty'); return; }
+  for(let i=0;i<SHELLS;i++){ const e=document.createElement('i'); if(i>=st.shells) e.className='x'; box.appendChild(e); }
+  $('#fire').classList.toggle('empty',st.shells<=0);
+}
+
+/* ---- firing (touch aiming is the backup when there are no motion sensors) */
+const fire=$('#fire'); let downAt=null, moved=0, bangT=0;
+function bang(){
+  const s=touchAim?aim:aimBefore(45);          // aim from just before your thumb jolted the phone
+  send({t:'bang',id:cid.slice(0,8)+'-'+Date.now()+'-'+Math.floor(Math.random()*1e4),x:+s.x.toFixed(4),y:+s.y.toFixed(4)});
+  buzz(18); fire.classList.add('bang'); clearTimeout(bangT); bangT=setTimeout(()=>fire.classList.remove('bang'),110);
+  if(st&&st.phase==='play'&&st.shells>0){ st.shells--; renderShells(); }
+}
+fire.addEventListener('pointerdown',e=>{ e.preventDefault(); try{ fire.setPointerCapture(e.pointerId); }catch(err){}
+  if(!touchAim){ if(!centered){ $('#coach').classList.add('on'); return; } bang(); return; }
+  downAt={x:e.clientX,y:e.clientY,t:performance.now()}; moved=0; });
+fire.addEventListener('pointermove',e=>{ if(!touchAim||!downAt) return; const r=fire.getBoundingClientRect(), dx=e.clientX-downAt.x, dy=e.clientY-downAt.y; moved+=Math.hypot(dx,dy);
+  downAt.x=e.clientX; downAt.y=e.clientY; setAim(clamp(aim.x+dx/r.width*2.2,-1.1,1.1),clamp(aim.y-dy/r.width*2.2,-.6,.6)); });
+fire.addEventListener('pointerup',()=>{ if(touchAim&&downAt&&moved<10&&performance.now()-downAt.t<350) bang(); downAt=null; });
+fire.addEventListener('pointercancel',()=>{ downAt=null; });
+fire.addEventListener('contextmenu',e=>e.preventDefault());
+function useTouch(){ touchAim=true; centered=true; $('#coach').classList.remove('on'); renderHold(); setAim(0,0); }
+
+$('#centerBtn').onclick=()=>{ if(touchAim&&gotOri){ touchAim=false; } if(touchAim){ setAim(0,0); send({t:'center'}); toast('Centered',1000); return; } center(); };
+$('#coachCenter').onclick=center;
+$('#coachSkip').onclick=useTouch;
+$('#moreBtn').onclick=()=>{ $('#more').hidden=!$('#more').hidden; renderHold(); };
+$('#span').oninput=e=>{ span=+e.target.value; save('gd-span',span); };
+$('#startBtn').onclick=()=>send({t:'start'});
+$('#againBtn').onclick=()=>send({t:'start'});
+renderHold();
+window.gun={vectors,yawPitch,onOri,center,get aim(){return aim},get hold(){return hold}};
+}
+</script>
+</body>
+</html>
