@@ -1,4 +1,4 @@
-# GrindTime Ducks: project notes
+# GrindTime Duck Dash: project notes
 
 Duck hunting for the TV. The phone is the gun: you aim by pointing it, Wii-zapper style. Built by Kevin with Claude, Dec 2026. A sibling of GrindTime Bowling (same pairing and Cast setup).
 
