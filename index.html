@@ -34,7 +34,7 @@ body.play #bar,body.lobbyplay #bar{display:flex}
 .pl .sh b{width:9px;height:22px;border-radius:3px 3px 2px 2px;background:linear-gradient(#e23b3f 0 64%,#d9a93a 64%)}
 .pl .sh b.x{opacity:.16}
 .pl.off{opacity:.45}
-#banner{position:fixed;left:0;right:0;top:36%;text-align:center;font-size:clamp(52px,9vw,130px);color:var(--cream);-webkit-text-stroke:3px var(--red);text-shadow:0 8px 0 var(--red),0 14px 30px rgba(0,0,0,.6);pointer-events:none;opacity:0;transform:scale(.6);z-index:3}
+#banner{position:fixed;left:0;right:0;top:36%;text-align:center;font-size:clamp(52px,9vw,130px);color:var(--cream);-webkit-text-stroke:3px var(--red);text-shadow:0 8px 0 var(--red),0 14px 30px rgba(0,0,0,.6);pointer-events:none;opacity:0;transform:scale(.6);z-index:3;will-change:transform,opacity}
 #banner.on{animation:pop 2.2s ease forwards}
 #banner small{display:block;font-size:.3em;-webkit-text-stroke:0;text-shadow:0 3px 8px #000;color:var(--gold);letter-spacing:.08em;margin-top:6px}
 @keyframes pop{0%{opacity:0;transform:scale(.5)}12%{opacity:1;transform:scale(1.08)}20%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1.04)}}
@@ -169,6 +169,7 @@ const sfx=(()=>{
     const s=ac.createBufferSource(); s.buffer=noise; s.loop=true;   // marsh wind
     const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=340; const wg=ac.createGain(); wg.gain.value=0.03;
     s.connect(lp).connect(wg).connect(master); s.start();
+    prerender();
   }
   const ok=()=>ac&&!muted;
   function out(node,x){ if(x!=null&&ac.createStereoPanner){ const p=ac.createStereoPanner(); p.pan.value=clamp((x/W)*2-1,-1,1)*0.7; node.connect(p).connect(master); } else node.connect(master); }
@@ -183,7 +184,37 @@ const sfx=(()=>{
     gn.gain.setValueAtTime(0,t); gn.gain.linearRampToValueAtTime(vol,t+a); gn.gain.exponentialRampToValueAtTime(0.001,t+dur);
     o.connect(gn); out(gn,x); o.start(t); o.stop(t+dur+0.02);
   }
-  function bang(x){ if(!ok()) return; const t=ac.currentTime;
+  /* Sounds are synthesized once, into audio clips, when sound starts up, then each shot or quack just plays a clip.
+     Building a live synth graph for every quack (about 15 audio nodes each, 75 for a laugh) and every shot was
+     heavy work for the Google TV right when the ducks fly and everyone is shooting. Same sounds, a few takes of each
+     so repeats still vary. Until the clips are ready, sounds are synthesized live as before. */
+  const clips={};
+  const TAKES={bang:4,mallard:5,teal:4,honk:3,laugh:2,thwack:3,splash:3,whistle:1};
+  const LEN={bang:.75,mallard:.3,teal:.18,honk:.48,laugh:.95,thwack:.2,splash:.5,whistle:.9};
+  const LIVE={bang:()=>bangL(null),mallard:()=>quackL(null,1),teal:()=>quackL(null,1.25),honk:()=>honkL(null),laugh:()=>laughL(null),
+              thwack:()=>thwackL(null),splash:()=>splashL(null),whistle:()=>whistleL(null)};
+  function prerender(){
+    if(!window.OfflineAudioContext) return;
+    const jobs=[]; for(const k in TAKES) for(let i=0;i<TAKES[k];i++) jobs.push(k);
+    const next=()=>{ const k=jobs.shift(); if(!k) return;
+      let oac; try{ oac=new OfflineAudioContext(1,Math.ceil(LEN[k]*ac.sampleRate),ac.sampleRate); }catch(e){ return; }
+      const A=ac, M=master, mu=muted; ac=oac; master=oac.destination; muted=false;
+      try{ LIVE[k](); } finally{ ac=A; master=M; muted=mu; }
+      oac.startRendering().then(buf=>{ (clips[k]=clips[k]||[]).push(buf); setTimeout(next,30); }).catch(()=>{}); };
+    next();
+  }
+  function play(k,x,when=0,vol=1){ const c=clips[k]; if(!c||!c.length) return false;
+    const s=ac.createBufferSource(); s.buffer=c[Math.floor(Math.random()*c.length)];
+    let n=s; if(vol!==1){ const gn=ac.createGain(); gn.gain.value=vol; s.connect(gn); n=gn; }
+    out(n,x); s.start(ac.currentTime+when); return true; }
+  function bang(x){ if(!ok()) return; play('bang',x)||bangL(x); }
+  function quack(x,p=1,when=0,vol=.3){ if(!ok()) return; play(p>1.15?'teal':'mallard',x,when,vol/.3)||quackL(x,p,when,vol); }
+  function laugh(x){ if(!ok()) return; play('laugh',x)||laughL(x); }
+  function honk(x){ if(!ok()) return; play('honk',x)||honkL(x); }
+  function thwack(x){ if(!ok()) return; play('thwack',x)||thwackL(x); }
+  function whistle(x){ if(!ok()) return; play('whistle',x)||whistleL(x); }
+  function splash(x){ if(!ok()) return; play('splash',x)||splashL(x); }
+  function bangL(x){ if(!ok()) return; const t=ac.currentTime;
     burst(t,x,{f0:6000,f1:260,dur:.5,vol:1.1}); tone(t,x,{f0:150,f1:38,dur:.3,vol:.9,a:.002});
     burst(t+.07,x,{f0:1400,f1:200,dur:.6,vol:.18}); }                       // marsh echo
   /*VOICE*/
@@ -210,29 +241,29 @@ const sfx=(()=>{
     [o1,o2,lfo].forEach(n=>{ n.start(t); n.stop(end+.03); });
   }
   const MALLARD={f0:290,fp:340,f1:235,dur:.24,rasp:.7,am:52,formants:[[560,900,4,3.2],[1050,1350,5,2.6],[2500,2700,7,1.4]]};
-  function quack(x,p=1,when=0,vol=.3){ if(!ok()) return; const t=ac.currentTime+when;
+  function quackL(x,p=1,when=0,vol=.3){ if(!ok()) return; const t=ac.currentTime+when;
     if(p>1.15){ voice(t,x,{f0:470*p/1.25,fp:540*p/1.25,f1:400*p/1.25,dur:.13,rasp:.45,am:70,vol:vol*.9,formants:[[900,1300,5,3],[1900,2300,6,2.2],[3200,3400,8,1]]}); return; }   // teal: short, high peep
     voice(t,x,{...MALLARD,f0:MALLARD.f0*p,fp:MALLARD.fp*p,f1:MALLARD.f1*p,vol}); }
-  function laugh(x){ if(!ok()) return; const t=ac.currentTime;     // "quack-ack-ack-ack", trailing off
+  function laughL(x){ if(!ok()) return; const t=ac.currentTime;     // "quack-ack-ack-ack", trailing off
     [[1,.24,.3],[1.05,.13,.26],[1,.12,.22],[.95,.12,.18],[.9,.16,.15]].forEach(([p,d,v],i)=>voice(t+[0,.27,.43,.58,.73][i],x,{...MALLARD,f0:MALLARD.f0*p,fp:MALLARD.fp*p,f1:MALLARD.f1*p,dur:d,vol:v})); }
-  function honk(x){ if(!ok()) return; const t=ac.currentTime;      // Canada goose "ha-ronk": a low grunt, then a higher honk
+  function honkL(x){ if(!ok()) return; const t=ac.currentTime;      // Canada goose "ha-ronk": a low grunt, then a higher honk
     const G={rasp:.5,am:34,formants:[[480,760,4,3.2],[1300,1600,6,2.4],[2400,2600,7,1.2]]};
     voice(t,x,{...G,f0:200,fp:230,f1:190,dur:.12,vol:.22});
     voice(t+.13,x,{...G,f0:330,fp:400,f1:300,dur:.3,vol:.32}); }
   /*END*/
-  function thwack(x){ if(!ok()) return; const t=ac.currentTime; burst(t,x,{f0:2600,f1:600,dur:.14,vol:.7,type:'bandpass',q:1.5}); tone(t,x,{f0:330,f1:110,dur:.12,vol:.4,type:'triangle'}); }
-  function whistle(x){ if(!ok()) return; tone(ac.currentTime+.1,x,{f0:1500,f1:330,dur:.75,vol:.07,a:.05}); }
-  function splash(x){ if(!ok()) return; const t=ac.currentTime; burst(t,x,{f0:1800,f1:200,dur:.45,vol:.45}); burst(t+.05,x,{f0:5000,f1:2500,dur:.25,vol:.12,type:'highpass'}); }
+  function thwackL(x){ if(!ok()) return; const t=ac.currentTime; burst(t,x,{f0:2600,f1:600,dur:.14,vol:.7,type:'bandpass',q:1.5}); tone(t,x,{f0:330,f1:110,dur:.12,vol:.4,type:'triangle'}); }
+  function whistleL(x){ if(!ok()) return; tone(ac.currentTime+.1,x,{f0:1500,f1:330,dur:.75,vol:.07,a:.05}); }
+  function splashL(x){ if(!ok()) return; const t=ac.currentTime; burst(t,x,{f0:1800,f1:200,dur:.45,vol:.45}); burst(t+.05,x,{f0:5000,f1:2500,dur:.25,vol:.12,type:'highpass'}); }
   function click(){ if(!ok()) return; tone(ac.currentTime,null,{f0:2200,dur:.03,vol:.2,type:'square',a:.001}); }
   function chime(notes,vol=.22){ if(!ok()) return; const t=ac.currentTime; notes.forEach((f,i)=>tone(t+i*.1,null,{f0:f,dur:.5,vol,type:'triangle',a:.02})); }
-  return {init,bang,quack,laugh,honk,thwack,whistle,splash,click,chime,toggle(){ muted=!muted; toast(muted?'Sound off':'Sound on'); }};
+  return {_clips:clips,init,bang,quack,laugh,honk,thwack,whistle,splash,click,chime,toggle(){ muted=!muted; toast(muted?'Sound off':'Sound on'); }};
 })();
 
 /* ---------------- canvas + scene layers */
 const cv=$('#c'), g=cv.getContext('2d'), topC=$('#top'), tg=topC.getContext('2d');
 let W=innerWidth, H=innerHeight;
 const DPR=devicePixelRatio||1, PR_MAX=TV_MODE?1.5:Math.min(DPR,2), PR_MIN=TV_MODE?0.75:0.75;
-let pr=TV_MODE?1.25:PR_MAX;
+let pr=TV_MODE?1.25:PR_MAX, lpr=pr;   // pr: screen canvas scale (adapts to frame rate); lpr: scale the scene layers and duck sprites were built at
 
 const TODS=[
   {name:'Dawn',   sky:['#141844','#3f3274','#b65f80','#f39a6f','#ffc58a'], sun:[.73,.6,.055,'#fff0cf','rgba(255,170,120,.55)'], stars:1,
@@ -251,12 +282,14 @@ const TODS=[
 let tod=0, HZ=0, clouds=[], glints=[], flocks=[], flockT=3, flies=[];
 let L_BG, L_RAYS, L_RIP, L_MIST, L_RB, L_RF, L_BANK, GLOW, SMOKE, FLASH;
 
+function setRes(){ cv.width=topC.width=Math.round(W*pr); cv.height=topC.height=Math.round(H*pr); }
 function resize(){
   W=innerWidth; H=innerHeight; HZ=H*0.66;
-  cv.width=topC.width=Math.round(W*pr); cv.height=topC.height=Math.round(H*pr);
-  buildScene();
+  setRes(); buildScene();
 }
-function mk(w,h){ const c=document.createElement('canvas'); c.width=Math.max(1,Math.round(w*pr)); c.height=Math.max(1,Math.round(h*pr)); const x=c.getContext('2d'); x.scale(pr,pr); return [c,x]; }
+function mk(w,h,k=1){ const s=lpr*k, c=document.createElement('canvas'); c.width=Math.max(1,Math.round(w*s)); c.height=Math.max(1,Math.round(h*s)); const x=c.getContext('2d'); x.scale(s,s); return [c,x]; }
+// Soft, blurred layers (sun rays, mist, clouds) are built at a fraction of screen resolution: blurring is the slow part
+// of loading a round, and a blurred image scaled back up looks the same.
 function band(y0,y1){ const [c,x]=mk(W,y1-y0); x.translate(0,-y0); c.y0=y0; c.y1=y1; return [c,x]; }
 function ridge(b,R,base,amp,col,steps){
   const ph=[R()*9,R()*9,R()*9]; b.fillStyle=col; b.beginPath(); b.moveTo(0,HZ+2);
@@ -272,6 +305,7 @@ function treeRow(b,R,u,col,base,hmin,hmax,step){
     x+=(step+R()*1.8)*u; }
 }
 function buildScene(){
+  lpr=pr;
   const T=TODS[tod], R=rng(11+tod), u=H/100;
   const [SX,SY,SR]=[T.sun[0]*W,T.sun[1]*H,T.sun[2]*H];
   /* --- background: sky, hills, trees, water with reflection --- */
@@ -294,10 +328,10 @@ function buildScene(){
   hazeBand(b,HZ-H*.035,HZ,T.haze,.18);
   // water: base, mirrored reflection of everything above, tint, wave bands, sun glitter
   b.fillStyle=T.water[1]; b.fillRect(0,HZ,W,H-HZ);
-  { const hz=Math.round(HZ*pr), span=bg.height-hz, src=hz-span;
+  { const hz=Math.round(HZ*lpr), span=bg.height-hz, src=hz-span;
     const tmp=document.createElement('canvas'); tmp.width=bg.width; tmp.height=span; tmp.getContext('2d').drawImage(bg,0,src,bg.width,span,0,0,bg.width,span);
     b.save(); b.setTransform(1,0,0,1,0,0); b.translate(0,hz+span); b.scale(1,-1); b.globalAlpha=.62;
-    try{ b.filter=`blur(${(1.4*pr).toFixed(1)}px)`; }catch(e){}
+    try{ b.filter=`blur(${(1.4*lpr).toFixed(1)}px)`; }catch(e){}
     b.drawImage(tmp,0,0,bg.width,span); b.restore(); }
   gr=b.createLinearGradient(0,HZ,0,H); gr.addColorStop(0,T.water[1]+'55'); gr.addColorStop(.5,T.water[0]+'aa'); gr.addColorStop(1,T.water[0]); b.fillStyle=gr; b.fillRect(0,HZ,W,H-HZ);
   b.fillStyle=`rgba(${T.haze},.22)`; b.fillRect(0,HZ,W,Math.max(1,.25*u));                   // bright waterline
@@ -307,7 +341,7 @@ function buildScene(){
     b.fillStyle=`rgba(${T.glint},${(0.6-k*.45)*(0.4+R()*.6)})`; b.fillRect(SX-half+(R()-.5)*u*3,y,half*2,Math.max(1,u*.16*(1+k*2.5))); }
   gr=b.createRadialGradient(W/2,H*.45,H*.4,W/2,H*.45,Math.hypot(W,H)*.62); gr.addColorStop(0,'rgba(0,0,0,0)'); gr.addColorStop(1,'rgba(4,4,14,.42)'); b.fillStyle=gr; b.fillRect(0,0,W,H);
   /* --- sun rays (rotate slowly at runtime) --- */
-  { const D=H*1.7, [c,x]=mk(D,D), Rr=rng(3+tod); try{ x.filter=`blur(${(4*pr).toFixed(1)}px)`; }catch(e){}
+  { const D=H*1.7, RK=.5, [c,x]=mk(D,D,RK), Rr=rng(3+tod); try{ x.filter=`blur(${(4*lpr*RK).toFixed(1)}px)`; }catch(e){}
     for(let i=0;i<18;i++){ const a=Rr()*TAU, w=.015+Rr()*.05, g2=x.createRadialGradient(D/2,D/2,SR,D/2,D/2,D/2);
       g2.addColorStop(0,`rgba(${T.light},${.28+Rr()*.25})`); g2.addColorStop(1,`rgba(${T.light},0)`); x.fillStyle=g2;
       x.beginPath(); x.moveTo(D/2,D/2); x.arc(D/2,D/2,D/2,a-w,a+w); x.closePath(); x.fill(); }
@@ -318,7 +352,7 @@ function buildScene(){
       x.fillStyle=`rgba(${T.glint},${.07+.12*Rr()*(1-k*.5)})`; x.fillRect(Rr()*W,y,len,Math.max(1,u*.1*(1+2.5*k))); }
     L_RIP=c; }
   /* --- mist over the treeline --- */
-  { const mw=W*1.5, mh=H*.2, [c,x]=mk(mw,mh), Rr=rng(31+tod); try{ x.filter=`blur(${(mh*.12*pr).toFixed(1)}px)`; }catch(e){}
+  { const mw=W*1.5, mh=H*.2, MK=.25, [c,x]=mk(mw,mh,MK), Rr=rng(31+tod); try{ x.filter=`blur(${(mh*.12*lpr*MK).toFixed(1)}px)`; }catch(e){}
     x.fillStyle='rgba(255,255,255,.55)'; for(let i=0;i<22;i++){ x.beginPath(); x.ellipse(Rr()*mw,mh*(.45+Rr()*.25),mw*(.04+Rr()*.06),mh*(.1+Rr()*.12),0,0,TAU); x.fill(); }
     x.globalCompositeOperation='source-atop'; x.fillStyle=`rgba(${T.haze},.6)`; x.fillRect(0,0,mw,mh); L_MIST=c; L_MIST.mw=mw; L_MIST.mh=mh; }
   /* --- reeds: two swaying layers, plus a static bank with the club sign --- */
@@ -366,9 +400,9 @@ function buildScene(){
 }
 function cloudSprite(T,R){
   // a soft, flat-bottomed cumulus: a base bank plus puffs on top, lit from above, blurred once when the scene is built
-  const c=document.createElement('canvas'), w=H*.42, h=H*.15; c.width=Math.round(w*pr); c.height=Math.round(h*pr);
-  const x=c.getContext('2d'); x.scale(pr,pr); const bright=tod===1;
-  try{ x.filter=`blur(${(h*.045*pr).toFixed(1)}px)`; }catch(e){}
+  const CK=.5, c=document.createElement('canvas'), w=H*.42, h=H*.15; c.width=Math.round(w*lpr*CK); c.height=Math.round(h*lpr*CK);
+  const x=c.getContext('2d'); x.scale(lpr*CK,lpr*CK); const bright=tod===1;
+  try{ x.filter=`blur(${(h*.045*lpr*CK).toFixed(1)}px)`; }catch(e){}
   x.fillStyle=`rgba(${T.cloud},${bright?.9:.5})`;
   x.beginPath(); x.ellipse(w*.5,h*.7,w*.4,h*.13,0,0,TAU); x.fill();
   const n=7; for(let i=0;i<n;i++){ const k=i/(n-1), r=h*(.11+.15*Math.sin(PI*k))*(.85+.3*R()), cx=w*(.16+.68*k)+(R()-.5)*w*.04;
@@ -440,7 +474,7 @@ function updateDuck(d,dt){
   }
 }
 function feathers(d){ const c=d.T.c, cols=[c.body,c.back,c.breast,c.belly,c.head,d.T.w.cov];
-  for(let i=0;i<20;i++) parts.push({k:'feather',x:d.x+rand(-.15,.15)*d.L,y:d.y+rand(-.1,.1)*d.L,vx:rand(-.4,.4)*H,vy:rand(-.45,.1)*H,rot:rand(0,TAU),vr:rand(-7,7),life:rand(1.3,2.2),t:0,c:cols[i%cols.length],s:rand(.5,1)*d.L*.14}); }
+  for(let i=0;i<20;i++) parts.push({k:'feather',x:d.x+rand(-.15,.15)*d.L,y:d.y+rand(-.1,.1)*d.L,vx:rand(-.4,.4)*H,vy:rand(-.45,.1)*H,rot:rand(0,TAU),vr:rand(-7,7),life:rand(1.3,2.2),t:0,c:cols[i%cols.length],s:rand(.5,1)*d.L*.14,S:d.L*.14}); }
 
 function ell(x,cx,cy,rx,ry,col,rot=0){ x.fillStyle=col; x.beginPath(); x.ellipse(cx,cy,rx,ry,rot,0,TAU); x.fill(); }
 
@@ -517,11 +551,21 @@ function duckArt(x,ty,ph,dead){
   else { ell(x,ex,ey,er,er,'#0c0a08'); ell(x,ex+.005,ey-.006,er*.36,er*.36,'#ffffff'); }
   wingArt(x,Wc,fa,fh,false);
 }
-let SPR={};
+let SPR={}, FEA=new Map();
+// Feathers and score pop-ups are drawn once into small images and then stamped, instead of being re-drawn as
+// shapes and outlined text every frame (a hit throws 20 feathers, so this adds up during a busy flock).
+function featherSprite(col,S){ const key=col+'|'+Math.round(S); let c=FEA.get(key); if(c) return c;
+  const w=S*2.3, h=S*.8, [cc,x]=mk(w,h); x.translate(w/2,h/2); ell(x,0,0,S,S*.32,col);
+  x.strokeStyle='rgba(255,255,255,.5)'; x.lineWidth=Math.max(.6,S*.06); x.beginPath(); x.moveTo(-S*1.05,0); x.lineTo(S*.9,0); x.stroke();
+  cc.w=w; cc.h=h; FEA.set(key,cc); return cc; }
+function popSprite(q){ const sz=H*(q.big?.075:.045)*1.3, f=`400 ${sz.toFixed(0)}px "Bowlby One SC",Impact,sans-serif`;
+  g.font=f; const tw=g.measureText(q.txt).width, w=tw+sz*.4, h=sz*1.5, [c,x]=mk(w,h);
+  x.font=f; x.textAlign='center'; x.textBaseline='middle'; x.lineJoin='round'; x.lineWidth=sz*.16; x.strokeStyle='rgba(10,10,25,.85)'; x.strokeText(q.txt,w/2,h/2); x.fillStyle=q.c; x.fillText(q.txt,w/2,h/2);
+  c.w=w; c.h=h; c.sz=sz; return c; }
 function buildSprites(){
-  const T=TODS[tod], NF=16; SPR={};
+  const T=TODS[tod], NF=16; SPR={}; FEA=new Map();
   for(const ty in TYPES){ const L=TYPES[ty].len*H, ox=.74*L, oy=.8*L, w=1.66*L, h=1.45*L, fr=[];
-    for(let i=0;i<=NF;i++){ const [c,x]=mk(w,h); x.setTransform(pr*L,0,0,pr*L,ox*pr,oy*pr);
+    for(let i=0;i<=NF;i++){ const [c,x]=mk(w,h); x.setTransform(lpr*L,0,0,lpr*L,ox*lpr,oy*lpr);
       duckArt(x,ty,i/NF*TAU,i===NF);
       // time-of-day light: warm sky light from above, cool shade underneath
       x.globalCompositeOperation='source-atop'; const g2=x.createLinearGradient(0,-.8,0,.65);
@@ -693,7 +737,7 @@ function update(dt){
 let shake=0;
 function blitSway(c,s,ox,oy){ g.setTransform(pr,0,pr*s,pr,(ox-s*c.base)*pr,oy*pr); g.drawImage(c,0,c.y0,W,c.y1-c.y0); }
 function draw(t){
-  const T=TODS[tod], ox=(Math.random()-.5)*shake*H*.014, oy=(Math.random()-.5)*shake*H*.014;
+  const T=TODS[tod], ox=Math.round((Math.random()-.5)*shake*H*.014*pr)/pr, oy=Math.round((Math.random()-.5)*shake*H*.014*pr)/pr;   // whole pixels: cheaper to copy the scene
   g.setTransform(pr,0,0,pr,ox*pr,oy*pr);
   g.drawImage(L_BG,0,0,W,H);
   // sun rays, clipped to the sky
@@ -711,7 +755,8 @@ function draw(t){
   g.globalAlpha=1;
   for(const d of ducks) drawDuck(g,d);
   for(const q of parts){ const a=1-q.t/q.life;
-    if(q.k==='feather'){ g.save(); g.globalAlpha=Math.min(1,a*1.6); g.translate(q.x,q.y); g.rotate(q.rot); ell(g,0,0,q.s,q.s*.32,q.c); g.strokeStyle='rgba(255,255,255,.5)'; g.lineWidth=Math.max(.6,q.s*.06); g.beginPath(); g.moveTo(-q.s*1.05,0); g.lineTo(q.s*.9,0); g.stroke(); g.restore(); }
+    if(q.k==='feather'){ const fs=featherSprite(q.c,q.S), k=q.s/q.S, cs=Math.cos(q.rot)*pr*k, sn=Math.sin(q.rot)*pr*k;
+      g.globalAlpha=Math.min(1,a*1.6); g.setTransform(cs,sn,-sn,cs,(q.x+ox)*pr,(q.y+oy)*pr); g.drawImage(fs,-fs.w/2,-fs.h/2,fs.w,fs.h); g.setTransform(pr,0,0,pr,ox*pr,oy*pr); }
     else if(q.k==='smoke'){ const r=q.r*(1+q.t/q.life*2.2); g.globalAlpha=a*.55; g.drawImage(SMOKE,q.x-r,q.y-r,r*2,r*2); }
     else if(q.k==='drop'){ g.globalAlpha=a; ell(g,q.x,q.y,H*.0045,H*.008,'#e4f2ff'); }
     else if(q.k==='spark'){ g.globalAlpha=a; g.fillStyle='#fff6c8'; const s=H*.007*a; g.fillRect(q.x-s,q.y-s*.2,s*2,s*.4); g.fillRect(q.x-s*.2,q.y-s,s*.4,s*2); } }
@@ -726,7 +771,8 @@ function draw(t){
   g.drawImage(L_BANK,0,L_BANK.y0,W,L_BANK.y1-L_BANK.y0);
   g.textAlign='center'; g.textBaseline='middle';
   for(const q of pops){ const life=q.big?1.6:1.1, a=Math.min(1,(life-q.t)*3), sz=H*(q.big?.075:.045)*(1+Math.max(0,.2-q.t)*1.5);
-    g.globalAlpha=a; g.font=`400 ${sz.toFixed(0)}px "Bowlby One SC",Impact,sans-serif`; g.lineWidth=sz*.16; g.strokeStyle='rgba(10,10,25,.85)'; g.strokeText(q.txt,q.x,q.y); g.fillStyle=q.c; g.fillText(q.txt,q.x,q.y); }
+    if(!q.img) q.img=popSprite(q); const im=q.img, k=sz/im.sz, w=im.w*k, h=im.h*k;
+    g.globalAlpha=a; g.drawImage(im,q.x-w/2,q.y-h/2,w,h); }
   g.globalAlpha=1;
   tg.setTransform(1,0,0,1,0,0); tg.clearRect(0,0,topC.width,topC.height); tg.setTransform(pr,0,0,pr,0,0); tg.textAlign='center'; tg.textBaseline='middle';
   for(const f of flashes){ const k=f.t/.25;
@@ -751,10 +797,13 @@ function draw(t){
 let last=performance.now(), ftAvg=16, prT=performance.now()+4000, dbgT=0;
 function frame(now){
   const ms=now-last, dt=Math.min(.05,ms/1000); last=now;
-  ftAvg+=(ms-ftAvg)*.05;
-  if(now>prT){ prT=now+2500;                    // keep it smooth on the Google TV: trade sharpness for frame rate
-    if(ftAvg>40&&pr>PR_MIN){ pr=Math.max(PR_MIN,pr-.25); resize(); }
-    else if(ftAvg<24&&pr<PR_MAX){ pr=Math.min(PR_MAX,pr+.25); resize(); } }
+  ftAvg+=(Math.min(ms,100)-ftAvg)*.05;          // one long frame (a round loading) shouldn't drag the average for seconds
+  // Keep it smooth on the Google TV: trade sharpness for frame rate. Only the screen canvas changes size here;
+  // the scene and duck art are not rebuilt (that rebuild used to freeze the game for 1-2 s mid-flock).
+  // Step down quickly when frames run slow, step back up only when there's lots of headroom, so it doesn't see-saw.
+  if(now>prT){ prT=now+2500;
+    if(ftAvg>40&&pr>PR_MIN){ pr=Math.max(PR_MIN,pr-.25); setRes(); prT=now+4000; }
+    else if(ftAvg<19&&pr<Math.min(PR_MAX,lpr)){ pr=Math.min(PR_MAX,lpr,pr+.25); setRes(); prT=now+8000; } }
   if(TV_MODE&&now>dbgT){ dbgT=now+1000; $('#dbg').textContent=`${Math.round(1000/ftAvg)} fps · ${cv.width}×${cv.height}`; }
   update(dt); draw(now/1000);
   requestAnimationFrame(frame);
@@ -873,7 +922,7 @@ if(TV_MODE){
 resize(); renderPlist(); renderBar(); startPeer();
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>buildScene());
 requestAnimationFrame(frame);
-window.ducks={get spr(){return SPR},view:(i)=>{ tod=i; buildScene(); },_msg:onMsg,spawn:(ty)=>{ const d=spawnDuck(0,true); d.ty=ty; d.T=TYPES[ty]; d.L=d.T.len*H; return d; },newGame,shoot,addPlayer,get phase(){return phase},get sub(){return sub},get ducks(){return ducks},roster:()=>roster,G,toScreen,
+window.ducks={sfx,get spr(){return SPR},view:(i)=>{ tod=i; buildScene(); },_msg:onMsg,spawn:(ty)=>{ const d=spawnDuck(0,true); d.ty=ty; d.T=TYPES[ty]; d.L=d.T.len*H; return d; },newGame,shoot,addPlayer,get phase(){return phase},get sub(){return sub},get ducks(){return ducks},roster:()=>roster,G,toScreen,
   step:(s)=>{ for(let i=0;i<s*30;i++) update(1/30); draw(performance.now()/1000); }};
 }
 </script>

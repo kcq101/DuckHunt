@@ -39,8 +39,9 @@ Duck hunting for the TV. The phone is the gun: you aim by pointing it, Wii-zappe
 - Scenery: distant V-flocks of geese cross the sky every 12-24 s; fireflies blink in the reeds at sunset.
 - Shots: muzzle flash, small screen shake, white hit flash on the duck, smoke puff, feather burst; ducks tumble with X eyes and splash into the open water with ripple rings.
 - Crosshairs draw on a separate top canvas so they show over the lobby.
-- Resolution adjusts automatically on the Google TV (starts at 1.25x, drops if frames run over 40 ms). The fps readout shows at the bottom left with `?tv=1`.
-- Test hooks on `window.ducks`: `view(0|1|2)` switches the time of day, `spawn(type)` adds a practice duck, `spr` exposes the sprite frames.
+- Resolution adjusts automatically on the Google TV (starts at 1.25x, drops a step if frames average over 40 ms, climbs back only under 19 ms). Only the screen canvas changes size; the scene layers and duck sprites are NOT rebuilt (that rebuild froze the game 1-2 s mid-flock, which showed as fps dipping to ~10). They're rebuilt at the new scale at the next round start. The fps readout shows at the bottom left with `?tv=1`.
+- Performance (Dec 19): blurred layers (sun rays, mist, clouds) are built at 1/2 to 1/4 resolution, which cut round loading from ~1.7 s to ~0.4 s in testing with no visible change. Sounds are synthesized once into clips (OfflineAudioContext, a few takes each) and played back, instead of building a ~15-node synth per quack and per shot; live synthesis is the fallback until the clips are ready. Feathers and score pop-ups are cached images. Screen shake moves in whole pixels.
+- Test hooks on `window.ducks`: `view(0|1|2)` switches the time of day, `spawn(type)` adds a practice duck, `spr` exposes the sprite frames, `sfx._clips` the pre-rendered sounds.
 
 ## Ideas not built yet
 - Pump to reload (jerk the phone down), clay pigeon bonus round, a retriever dog that brings ducks back, per-flock "best shot" callouts, phone-side shot sound.
