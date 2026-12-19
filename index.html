@@ -186,13 +186,40 @@ const sfx=(()=>{
   function bang(x){ if(!ok()) return; const t=ac.currentTime;
     burst(t,x,{f0:6000,f1:260,dur:.5,vol:1.1}); tone(t,x,{f0:150,f1:38,dur:.3,vol:.9,a:.002});
     burst(t+.07,x,{f0:1400,f1:200,dur:.6,vol:.18}); }                       // marsh echo
+  /*VOICE*/
+  // duck voice: two buzzy oscillators -> soft clip -> raspy flutter -> vowel formants ("waak"), with a pitch lift then drop
+  let shaperCurve=null;
+  function voice(t,x,o){
+    if(!shaperCurve){ shaperCurve=new Float32Array(1024); for(let i=0;i<1024;i++) shaperCurve[i]=Math.tanh((i/1023*2-1)*3); }
+    const d=o.dur, j=1+(Math.random()-.5)*.08, end=t+d;
+    const src=ac.createGain(), o1=ac.createOscillator(), o2=ac.createOscillator(), g2=ac.createGain();
+    o1.type='sawtooth'; o2.type='square'; g2.gain.value=.45;
+    [[o1,1],[o2,1.008]].forEach(([osc,k])=>{ const f=osc.frequency; f.setValueAtTime(o.f0*j*k,t); f.linearRampToValueAtTime(o.fp*j*k,t+d*.2); f.exponentialRampToValueAtTime(o.f1*j*k,end); });
+    o1.connect(src); o2.connect(g2).connect(src);
+    const ws=ac.createWaveShaper(); ws.curve=shaperCurve;
+    const am=ac.createGain(), lfo=ac.createOscillator(), lg=ac.createGain();
+    am.gain.value=1-o.rasp*.5; lfo.type='triangle'; lfo.frequency.value=o.am*j; lg.gain.value=o.rasp*.5; lfo.connect(lg).connect(am.gain);
+    src.connect(ws).connect(am);
+    const mix=ac.createGain();
+    for(const [fa,fb,q,gain] of o.formants){ const bp=ac.createBiquadFilter(); bp.type='bandpass'; bp.Q.value=q;
+      bp.frequency.setValueAtTime(fa*j,t); bp.frequency.linearRampToValueAtTime(fb*j,t+d*.35); bp.frequency.linearRampToValueAtTime((fa+fb)/2*j,end);
+      const fg=ac.createGain(); fg.gain.value=gain; am.connect(bp).connect(fg).connect(mix); }
+    const env=ac.createGain(); env.gain.setValueAtTime(0,t); env.gain.linearRampToValueAtTime(o.vol,t+.012);
+    env.gain.setValueAtTime(o.vol,t+d*.5); env.gain.exponentialRampToValueAtTime(.001,end);
+    mix.connect(env); out(env,x);
+    [o1,o2,lfo].forEach(n=>{ n.start(t); n.stop(end+.03); });
+  }
+  const MALLARD={f0:290,fp:340,f1:235,dur:.24,rasp:.7,am:52,formants:[[560,900,4,3.2],[1050,1350,5,2.6],[2500,2700,7,1.4]]};
   function quack(x,p=1,when=0,vol=.3){ if(!ok()) return; const t=ac.currentTime+when;
-    const o=ac.createOscillator(); o.type='sawtooth'; o.frequency.setValueAtTime(560*p,t); o.frequency.exponentialRampToValueAtTime(330*p,t+.17);
-    const bp=ac.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=1150*p; bp.Q.value=2.6;
-    const gn=ac.createGain(); gn.gain.setValueAtTime(0,t); gn.gain.linearRampToValueAtTime(vol,t+.015); gn.gain.setValueAtTime(vol,t+.1); gn.gain.exponentialRampToValueAtTime(0.001,t+.21);
-    o.connect(bp).connect(gn); out(gn,x); o.start(t); o.stop(t+.23); }
-  function laugh(x){ for(let i=0;i<4;i++) quack(x,1.15+i*.04,i*.13,.26); }
-  function honk(x){ quack(x,.55,0,.32); quack(x,.6,.22,.28); }
+    if(p>1.15){ voice(t,x,{f0:470*p/1.25,fp:540*p/1.25,f1:400*p/1.25,dur:.13,rasp:.45,am:70,vol:vol*.9,formants:[[900,1300,5,3],[1900,2300,6,2.2],[3200,3400,8,1]]}); return; }   // teal: short, high peep
+    voice(t,x,{...MALLARD,f0:MALLARD.f0*p,fp:MALLARD.fp*p,f1:MALLARD.f1*p,vol}); }
+  function laugh(x){ if(!ok()) return; const t=ac.currentTime;     // "quack-ack-ack-ack", trailing off
+    [[1,.24,.3],[1.05,.13,.26],[1,.12,.22],[.95,.12,.18],[.9,.16,.15]].forEach(([p,d,v],i)=>voice(t+[0,.27,.43,.58,.73][i],x,{...MALLARD,f0:MALLARD.f0*p,fp:MALLARD.fp*p,f1:MALLARD.f1*p,dur:d,vol:v})); }
+  function honk(x){ if(!ok()) return; const t=ac.currentTime;      // Canada goose "ha-ronk": a low grunt, then a higher honk
+    const G={rasp:.5,am:34,formants:[[480,760,4,3.2],[1300,1600,6,2.4],[2400,2600,7,1.2]]};
+    voice(t,x,{...G,f0:200,fp:230,f1:190,dur:.12,vol:.22});
+    voice(t+.13,x,{...G,f0:330,fp:400,f1:300,dur:.3,vol:.32}); }
+  /*END*/
   function thwack(x){ if(!ok()) return; const t=ac.currentTime; burst(t,x,{f0:2600,f1:600,dur:.14,vol:.7,type:'bandpass',q:1.5}); tone(t,x,{f0:330,f1:110,dur:.12,vol:.4,type:'triangle'}); }
   function whistle(x){ if(!ok()) return; tone(ac.currentTime+.1,x,{f0:1500,f1:330,dur:.75,vol:.07,a:.05}); }
   function splash(x){ if(!ok()) return; const t=ac.currentTime; burst(t,x,{f0:1800,f1:200,dur:.45,vol:.45}); burst(t+.05,x,{f0:5000,f1:2500,dur:.25,vol:.12,type:'highpass'}); }
