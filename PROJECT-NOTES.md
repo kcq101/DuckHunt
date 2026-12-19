@@ -31,9 +31,16 @@ Duck hunting for the TV. The phone is the gun: you aim by pointing it, Wii-zappe
 - Phone to TV: `hello {name,cid}`, `aim {x,y}` (x = ±1 at the screen edges; y uses the same scale), `bang {id,x,y}`, `center`, `start`.
 - TV to phone: `state`, `shot {hit,pts,shells,double}`, `empty`, `full`.
 
-## TV rendering
-- 2D canvas, not three.js: sky, hills, treeline, barn, and water are drawn once into a background layer; reeds and the Gun Club sign go into a foreground layer that ducks fly out from behind. Crosshairs draw on a separate top canvas so they show over the lobby.
+## TV rendering (v2 graphics, Dec 19)
+- 2D canvas, not three.js. Almost everything is drawn once when a round starts, then stamped each frame:
+  - background: sky, hazy hills (two ridges), two rows of trees, barn and silo, water with a blurred mirror reflection of the sky and treeline, wave bands, sun glitter, vignette
+  - sun rays (slowly rotating, clipped to the sky), mist band over the treeline (drifts), water ripples (scroll), two reed layers that sway in the wind, and a static bank with the GrindTime Gun Club sign
+  - ducks: 16 flap frames + 1 hit pose per species, drawn in "duck units" with shaded bodies, outlines, and two-part wings (the span foreshortens with the flap, the primaries fan out). Each round tints them with that time of day's light (warm from above, cool underneath).
+- Scenery: distant V-flocks of geese cross the sky every 12-24 s; fireflies blink in the reeds at sunset.
+- Shots: muzzle flash, small screen shake, white hit flash on the duck, smoke puff, feather burst; ducks tumble with X eyes and splash into the open water with ripple rings.
+- Crosshairs draw on a separate top canvas so they show over the lobby.
 - Resolution adjusts automatically on the Google TV (starts at 1.25x, drops if frames run over 40 ms). The fps readout shows at the bottom left with `?tv=1`.
+- Test hooks on `window.ducks`: `view(0|1|2)` switches the time of day, `spawn(type)` adds a practice duck, `spr` exposes the sprite frames.
 
 ## Ideas not built yet
 - Pump to reload (jerk the phone down), clay pigeon bonus round, a retriever dog that brings ducks back, per-flock "best shot" callouts, phone-side shot sound.
