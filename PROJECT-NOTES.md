@@ -1,4 +1,4 @@
-# GrindTime Duck Dash: project notes
+# Duck Dash: project notes
 
 Duck hunting for the TV. The phone is the gun: you aim by pointing it, Wii-zapper style. Built by Kevin with Claude, Dec 2026. A sibling of GrindTime Bowling (same pairing and Cast setup).
 
@@ -34,7 +34,7 @@ Duck hunting for the TV. The phone is the gun: you aim by pointing it, Wii-zappe
 ## TV rendering (v2 graphics, Dec 19)
 - 2D canvas, not three.js. Almost everything is drawn once when a round starts, then stamped each frame:
   - background: sky, hazy hills (two ridges), two rows of trees, barn and silo, water with a blurred mirror reflection of the sky and treeline, wave bands, sun glitter, vignette
-  - sun rays (slowly rotating, clipped to the sky), mist band over the treeline (drifts), water ripples (scroll), two reed layers that sway in the wind, and a static bank with the GrindTime Gun Club sign
+  - sun rays (slowly rotating, clipped to the sky), mist band over the treeline (drifts), water ripples (scroll), two reed layers that sway in the wind, and a static bank with the French Creek Gun Club sign
   - ducks: 16 flap frames + 1 hit pose per species, drawn in "duck units" with shaded bodies, outlines, and two-part wings (the span foreshortens with the flap, the primaries fan out). Each round tints them with that time of day's light (warm from above, cool underneath).
 - Scenery: distant V-flocks of geese cross the sky every 12-24 s; fireflies blink in the reeds at sunset.
 - Shots: muzzle flash, small screen shake, white hit flash on the duck, smoke puff, feather burst; ducks tumble with X eyes and splash into the open water with ripple rings.

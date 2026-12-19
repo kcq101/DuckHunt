@@ -1,4 +1,4 @@
-# GrindTime Duck Dash
+# Duck Dash
 
 Duck hunting on the TV. Your phone is the gun.
 

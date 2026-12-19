@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GrindTime Duck Dash</title>
+<title>Duck Dash</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bowlby+One+SC&family=Barlow:wght@500;600;800&family=Yellowtail&display=swap" rel="stylesheet">
@@ -48,7 +48,7 @@ body.play #bar,body.lobbyplay #bar{display:flex}
 #lobby .card,#lobby button,#over .card{pointer-events:auto}
 #lobby .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:4vw;align-items:center;width:min(1200px,100%)}
 #lobby h1{margin:0;line-height:.9;font-weight:400}
-.neon{display:block;font-family:Yellowtail,cursive;font-size:clamp(72px,10.5vw,150px);color:#ffe6e8;transform:rotate(-4deg);text-shadow:0 0 6px #ff4a58,0 0 18px #ff2436,0 0 42px #ff2436,0 0 80px #c3121f}
+.neon{display:block;white-space:nowrap;font-family:Yellowtail,cursive;font-size:clamp(72px,10.5vw,150px);color:#ffe6e8;transform:rotate(-4deg);text-shadow:0 0 6px #ff4a58,0 0 18px #ff2436,0 0 42px #ff2436,0 0 80px #c3121f}
 #lobby h1 small{display:block;font-family:"Bowlby One SC",Impact,sans-serif;font-size:clamp(24px,3vw,42px);letter-spacing:.28em;color:#fff1c9;text-shadow:0 0 10px #ff9d2e,0 0 26px #ff7a1a;margin:14px 0 0 .3em}
 #lobby h1 em{display:block;font-style:normal;font-family:Barlow,sans-serif;font-weight:600;font-size:clamp(15px,1.5vw,20px);letter-spacing:.32em;text-transform:uppercase;opacity:.7;margin:10px 0 0 .5em}
 #lobby ol{font-size:clamp(18px,1.8vw,24px);line-height:1.5;padding-left:1.2em;margin:24px 0}
@@ -104,7 +104,7 @@ body.tv #over .btns{display:none}
 <section id="lobby">
   <div class="wrap">
     <div>
-      <h1><span class="neon">GrindTime</span><small>Duck Dash</small><em>French Creek Marsh</em></h1>
+      <h1><span class="neon">Duck Dash</span><em>French Creek</em></h1>
       <ol>
         <li>Scan the code with your phone camera and tap <b>Join</b>.</li>
         <li>Point your phone at the middle of the TV and tap <b>Center</b>.</li>
@@ -382,7 +382,7 @@ function buildScene(){
     x.strokeStyle='rgba(0,0,0,.25)'; x.lineWidth=Math.max(1,u*.12); for(const yy of [-.17,.17]){ x.beginPath(); x.moveTo(-bw/2,yy*bh); x.lineTo(bw/2,yy*bh); x.stroke(); }
     x.strokeStyle='rgba(0,0,0,.4)'; x.lineWidth=u*.25; x.strokeRect(-bw/2,-bh/2,bw,bh);
     x.fillStyle='rgba(248,239,220,.85)'; x.font=`400 ${(bh*.42).toFixed(1)}px "Bowlby One SC",Impact,sans-serif`; x.textAlign='center'; x.textBaseline='middle';
-    x.fillText('GRINDTIME GUN CLUB',0,bh*.04,bw*.9); x.restore();
+    x.fillText('FRENCH CREEK GUN CLUB',0,bh*.04,bw*.9); x.restore();
     const vg=x.createLinearGradient(0,H*.86,0,H); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.35)'); x.fillStyle=vg; x.fillRect(0,H*.86,W,H*.14);
     L_BANK=c; }
   /* --- small sprites: glow, smoke puff, muzzle flash --- */
