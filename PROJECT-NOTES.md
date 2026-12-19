@@ -9,7 +9,7 @@ Duck hunting for the TV. The phone is the gun: you aim by pointing it, Wii-zappe
 - **Repo:** https://github.com/kcq101/DuckHunt (GitHub Pages from `main`, root folder)
 
 ## Google Cast
-- Needs its own Custom Receiver app in cast.google.com/publish (no new $5 fee). Receiver URL: `https://kcq101.github.io/DuckHunt/?tv=1`. Publish it, then paste the Application ID into `CAST_APP_ID` near the top of the script in `index.html`. The Cast button stays hidden until that's set.
+- Needs its own Custom Receiver app in cast.google.com/publish (no new $5 fee). Receiver URL: `https://kcq101.github.io/DuckHunt/?tv=1`. Application ID: `4D1AA9E0` (set as `CAST_APP_ID` in `index.html`).
 - Saving in the console didn't work in the phone layout for bowling; use Desktop site mode or a computer.
 - Message namespace: `urn:x-cast:com.grindtime.ducks`. PeerJS peer id: `gtducks-<code>`.
 
