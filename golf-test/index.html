@@ -54,6 +54,9 @@ button{font:inherit;font-weight:600;font-size:max(12px,2.5cqh);color:#fff;backgr
 button:hover{background:rgba(20,52,40,.8)}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 button.pri{background:var(--acc);color:#13291e;border-color:transparent}
+#benchOut{left:50%;top:50%;transform:translate(-50%,-50%);display:none;padding:2.4cqh 3.6cqh;background:rgba(9,26,20,.88)}
+#benchOut .b1{font-weight:700;font-size:4.6cqh;margin-bottom:1.2cqh}#benchOut .b2{font-size:2.6cqh;color:var(--soft);margin-top:1.4cqh}
+#benchOut table{border-collapse:collapse;font-size:3.1cqh}#benchOut th{text-align:left;color:var(--soft);font-weight:600;padding:.4cqh 2.4cqh .4cqh 0}#benchOut td{padding:.5cqh 2.4cqh .5cqh 0;font-weight:600}#benchOut tr.hit td{color:var(--acc)}
 #fps{left:2.4cqw;top:17cqh;font-size:2.2cqh;padding:.8cqh 1.4cqh;display:none;line-height:1.35}
 #fps b{color:var(--acc)}
 #load{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#8fc0e3,#cfe3ee 55%,#7da24a 56%,#5f8a35);font-weight:700;font-size:4cqh;color:#163223;transition:opacity .6s}
@@ -85,6 +88,7 @@ button.pri{background:var(--acc);color:#13291e;border-color:transparent}
   <div class="hud" id="swing"><div class="s1">Swing your phone</div><div class="s2"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M3 9 C1 12 1 15 3 18 M21 9 C23 12 23 15 21 18" stroke="#ffcf3a" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>Pull back, then follow through</div></div>
   <div class="hud" id="pin"><span>412 yds</span></div>
   <div class="hud" id="aim"><span>265</span></div>
+  <div class="hud card" id="benchOut"></div>
   <div class="hud card" id="banner"><div class="b1" id="b1">Fairway</div><div class="b2" id="b2">268 yds</div></div>
   <div id="ctrl">
     <div class="lbl">Concept preview</div>
@@ -107,7 +111,8 @@ import * as THREE from './three.module.min.js';
 const $ = id => document.getElementById(id);
 const QS = new URLSearchParams(location.search);
 const TV = QS.has('tv')||location.hash==='#tv';  // light build for the Google TV's own chip
-let tvW=1280;  // drawing width in TV mode (adapts 640..1280)
+let tvW=1280;
+const BENCH = TV && !QS.has('loop');  // on the TV: step through detail levels and report fps for each  // drawing width in TV mode (adapts 640..1280)
 
 // ---------------- helpers ----------------
 const clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,t)=>a+(b-a)*t;
@@ -277,9 +282,9 @@ function detailCanvas(){const n=256,c=document.createElement('canvas');c.width=c
  return c;}
 
 // ---------------- terrain mesh (dense in the course, coarse outside) ----------------
-function axis(a,b,out){const v=[];let x=-out;while(x<a){v.push(x);x+=Math.max(6,Math.min(160,(a-x)*.3));}for(x=a;x<b;x+=TV?3.5:2.5)v.push(x);v.push(b);x=b;while(x<out){x+=Math.max(6,Math.min(160,(x-b)*.3+6));v.push(Math.min(x,out));}return v;}
-function buildTerrain(tex){
-  const xs=axis(X0,X1,OUT), zs=axis(Z0,Z1,OUT), nx=xs.length, nz=zs.length;
+function axis(a,b,out,st){const v=[];let x=-out;while(x<a){v.push(x);x+=Math.max(6,Math.min(160,(a-x)*.3));}for(x=a;x<b;x+=st)v.push(x);v.push(b);x=b;while(x<out){x+=Math.max(6,Math.min(160,(x-b)*.3+6));v.push(Math.min(x,out));}return v;}
+function buildTerrain(tex,st=TV?3.5:2.5){
+  const xs=axis(X0,X1,OUT,st), zs=axis(Z0,Z1,OUT,st), nx=xs.length, nz=zs.length;
   const pos=new Float32Array(nx*nz*3), uv=new Float32Array(nx*nz*2);
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=j*nx+i,x=xs[i],z=zs[j];pos[k*3]=x;pos[k*3+1]=heightAt(x,z);pos[k*3+2]=z;uv[k*2]=(x-X0)/(X1-X0);uv[k*2+1]=(z-Z0)/(Z1-Z0);}
   const idx=new Uint32Array((nx-1)*(nz-1)*6);let o=0;
@@ -315,10 +320,15 @@ const decGeo=merge([trunk(4.6,.42,.26,'#6b5236'),...canopy([[0,6.1,0,3.0],[1.7,5
 const conGeo=merge([trunk(2.2,.3,.2,'#5d4630'),...(()=>{const parts=[];[[0,1.6,3.0,3.6],[0,3.9,2.4,3.4],[0,6,1.7,3],[0,7.9,1,2.4]].forEach(([x,y,r,h])=>{const g=new THREE.ConeGeometry(r,h,9,1,true);g.translate(0,y+h/2,0);parts.push(colorize(g,(vx,vy,vz,c)=>{c.set('#24472a').lerp(new THREE.Color('#5f9447'),clamp((vy-y)/h,0,1)*.55+clamp(vy/10,0,1)*.25);}));});return parts;})()]);
 const farGeo=merge([trunk(4,.45,.3,'#5e4a33'),...canopy([[0,6.6,0,3.6]],'#30552a','#7aa84a',1)]);
 
+// share identical corners so the GPU transforms each vertex once (same look, far less vertex work)
+function indexify(g){const P=g.attributes.position.array,N=g.attributes.normal.array,C=g.attributes.color.array,map=new Map(),pos=[],nor=[],col=[],idx=[];
+ for(let i=0;i<P.length/3;i++){const k=[P[i*3],P[i*3+1],P[i*3+2],N[i*3],N[i*3+1],N[i*3+2],C[i*3],C[i*3+1],C[i*3+2]].map(v=>Math.round(v*1e4)).join(',');let j=map.get(k);
+  if(j===undefined){j=pos.length/3;map.set(k,j);pos.push(P[i*3],P[i*3+1],P[i*3+2]);nor.push(N[i*3],N[i*3+1],N[i*3+2]);col.push(C[i*3],C[i*3+1],C[i*3+2]);}idx.push(j);}
+ const r=new THREE.BufferGeometry();r.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));r.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));r.setAttribute('color',new THREE.Float32BufferAttribute(col,3));r.setIndex(idx);return r;}
 function placeInst(geo,list,mat,shadow){const m=new THREE.InstancedMesh(geo,mat,list.length);const q=new THREE.Quaternion(),s=new THREE.Vector3(),p=new THREE.Vector3(),M=new THREE.Matrix4(),c=new THREE.Color(),up=new THREE.Vector3(0,1,0);
  list.forEach((t,i)=>{p.set(t.x,heightAt(t.x,t.z)-.15,t.z);q.setFromAxisAngle(up,t.r);const k=t.s;s.set(k*(.9+t.k*.2),k*(.9+(1-t.k)*.25),k*(.9+t.k*.2));M.compose(p,q,s);m.setMatrixAt(i,M);
   c.setHSL(.0+(t.k-.5)*.03,0,1);c.setRGB(.86+t.k*.24,.9+t.k*.14,.82+(1-t.k)*.2);if(t.k>.93)c.setRGB(1.22,1.08,.62);m.setColorAt(i,c);});
- m.castShadow=shadow;m.receiveShadow=shadow;return m;}
+ m.castShadow=shadow;m.receiveShadow=shadow;m.userData.n=list.length;return m;}
 
 // ---------------- grass tufts (sway in the wind) ----------------
 const uTime={value:0};
@@ -521,7 +531,7 @@ const QUAL={auto:{cap:1.5,shadow:2048,tufts:1,far:true},perf:{cap:1,shadow:1024,
 let qmode='auto';try{qmode=localStorage.getItem('golfQ')||'auto';}catch(e){}
 if(!QUAL[qmode]||qmode==='tv')qmode='auto';if(TV)qmode='tv';
 let pr=Math.min(devicePixelRatio||1,QUAL[qmode].cap);
-let tufts,farMesh;
+let tufts,farMesh,terrainFine,terrainCoarse,treeA=[],treeB=[];
 function applyQuality(){const q=QUAL[qmode];$('bQ').textContent='Quality: '+({auto:'Auto',perf:'Performance',high:'High',tv:'TV test'})[qmode];$('bQ').disabled=TV;
   pr=Math.min(devicePixelRatio||1,q.cap);resize();
   if(sun.shadow.mapSize.x!==q.shadow){sun.shadow.mapSize.set(q.shadow,q.shadow);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}renderer.shadowMap.needsUpdate=true;}
@@ -533,9 +543,14 @@ new ResizeObserver(resize).observe($('frame'));
 const lmsg=$('lmsg');
 function build(){
   const tex=new THREE.CanvasTexture(paint());tex.colorSpace=THREE.SRGBColorSpace;tex.flipY=false;tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-  scene.add(buildTerrain(tex));
+  terrainFine=buildTerrain(tex);scene.add(terrainFine);
+  if(BENCH){terrainCoarse=buildTerrain(tex,7);terrainCoarse.visible=false;scene.add(terrainCoarse);}
   const leaf=new THREE.MeshLambertMaterial({vertexColors:true});
-  farMesh=placeInst(farGeo,farTrees,leaf,false);scene.add(placeInst(decGeo,trees,leaf,true),placeInst(conGeo,conifers,leaf,true),farMesh);
+  farMesh=placeInst(farGeo,farTrees,leaf,false);
+  treeA=[placeInst(decGeo,trees,leaf,true),placeInst(conGeo,conifers,leaf,true)];
+  treeB=[placeInst(indexify(decGeo),trees,leaf,true),placeInst(indexify(conGeo),conifers,leaf,true)];
+  const useA=BENCH;treeA.forEach(m=>m.visible=useA);treeB.forEach(m=>m.visible=!useA);
+  scene.add(...treeA,...treeB,farMesh);
   if(!TV){tufts=buildTufts(3500);scene.add(tufts);}
   scene.add(buildWater());
   buildGolfer();pose(0,0,0,0,0);
@@ -575,15 +590,45 @@ function updateShot(dt){
 }
 
 // ---------------- loop ----------------
+
+// ---------------- detail test (TV) ----------------
+// Each level flies the hole once (14 s); frames from the 3rd second on are measured.
+const LEVELS=[
+  {name:'As tested before',w:1280,treesA:true,coarse:false,shadows:true,trees:1},
+  {name:'Lighter tree models',w:1280,treesA:false,coarse:false,shadows:true,trees:1},
+  {name:'+ simpler ground',w:1280,treesA:false,coarse:true,shadows:true,trees:1},
+  {name:'+ half the trees',w:1280,treesA:false,coarse:true,shadows:true,trees:.5},
+  {name:'+ no shadows',w:1280,treesA:false,coarse:true,shadows:false,trees:.5},
+  {name:'Lighter trees at 960×540',w:960,treesA:false,coarse:false,shadows:true,trees:1},
+];
+const bench={i:-1,t0:0,ft:[],res:[]};
+function setShadows(on){if(renderer.shadowMap.enabled===on)return;renderer.shadowMap.enabled=on;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true;});if(on)renderer.shadowMap.needsUpdate=true;}
+function applyLevel(L){tvW=L.w;resize();treeA.forEach(m=>m.visible=L.treesA);treeB.forEach(m=>{m.visible=!L.treesA;});[...treeA,...treeB].forEach(m=>m.count=Math.round(m.userData.n*L.trees));
+  terrainFine.visible=!L.coarse;terrainCoarse.visible=L.coarse;setShadows(L.shadows);}
+function benchStep(now){
+  if(bench.i>=LEVELS.length)return;
+  if(bench.i<0||flyT>=1){
+    if(bench.i>=0){const f=bench.ft.slice().sort((a,b)=>b-a),avg=f.reduce((a,b)=>a+b,0)/Math.max(1,f.length),low=f[Math.floor(f.length*.05)]||avg;
+      bench.res.push({name:LEVELS[bench.i].name,avg:f.length?1000/avg:NaN,low:f.length?1000/low:NaN,tris:bench.tris,w:LEVELS[bench.i].w});}
+    bench.i++;bench.ft=[];
+    if(bench.i>=LEVELS.length){showBench();setView('tee');return;}
+    applyLevel(LEVELS[bench.i]);setView('fly');flyT=0;bench.t0=now;bench.last=0;return;}
+  if(now-bench.t0>2500){if(bench.last)bench.ft.push(now-bench.last);bench.last=now;bench.tris=renderer.info.render.triangles;}
+}
+function showBench(){const el=$('benchOut');const best=bench.res.reduce((b,r,i)=>r.low>=27&&b<0?i:b,-1);
+  el.innerHTML='<div class="b1">Detail test results</div><table><tr><th>Level</th><th>Avg</th><th>Low</th><th>Triangles</th></tr>'+bench.res.map((r,i)=>`<tr${i===best?' class="hit"':''}><td>${i+1}. ${r.name}</td><td>${isFinite(r.avg)?r.avg.toFixed(0):'–'}</td><td>${isFinite(r.low)?r.low.toFixed(0):'–'}</td><td>${(r.tris/1000).toFixed(0)}k</td></tr>`).join('')+'</table><div class="b2">Take a photo of this and send it to Claude.</div>';
+  el.style.display='block';$('fps').style.display='none';window.G.bench=bench.res;}
+
 let lastT=performance.now(),acc=0,frames=0,fpsShown=TV,fps=60,adaptT=0,tvNext=0,tvStep=0;const ft=[];
 const fpsEl=$('fps');
 function frame(now){
   const dt=Math.min(.05,(now-lastT)/1000);lastT=now;uTime.value=now/1000;waterMat.uniforms.uTime.value=now/1000;
   if(shotT>=0)updateShot(dt);
   // TV test: no buttons on the TV, so it loops a flyover and a demo drive on its own
-  if(TV&&shotT<0&&mode==='tee'){if(!tvNext)tvNext=now+3000;else if(now>tvNext){tvNext=0;if(tvStep++%2===0)setView('fly');else startShot();}}
+  if(BENCH&&window.G&&G.ready)benchStep(now);
+  else if(TV&&shotT<0&&mode==='tee'){if(!tvNext)tvNext=now+3000;else if(now>tvNext){tvNext=0;if(tvStep++%2===0)setView('fly');else startShot();}}
   if(frame.prev){ft.push(now-frame.prev);if(ft.length>600)ft.shift();}
-  if(mode==='fly'){flyT+=dt/14;const u=easeIO(clamp(flyT,0,1));wantPos.copy(flyPath.getPointAt(u));wantLook.copy(flyLook.getPointAt(u));if(flyT>=1.25)setView('tee');}
+  if(mode==='fly'){flyT+=dt/(QS.has('fast')?3:14);if(BENCH)flyT=Math.min(flyT,1);const u=easeIO(clamp(flyT,0,1));wantPos.copy(flyPath.getPointAt(u));wantLook.copy(flyLook.getPointAt(u));if(flyT>=1.25)setView('tee');}
   const k1=1-Math.exp(-dt*(shotT>=0?3.2:2.6)),k2=1-Math.exp(-dt*(shotT>=0?7:2.6));
   camPos.lerp(wantPos,mode==='fly'?1:k1);camLook.lerp(wantLook,mode==='fly'?1:k2);camera.position.copy(camPos);camera.lookAt(camLook);
   sky.position.copy(camera.position);
@@ -607,8 +652,8 @@ function frame(now){
   acc+=now-(frame.prev||now);frame.prev=now;frames++;
   if(acc>=500){fps=frames*1000/acc;frames=0;acc=0;
     if(fpsShown){const i=renderer.info.render;const so=ft.slice().sort((a,b)=>b-a),avg=ft.reduce((a,b)=>a+b,0)/Math.max(1,ft.length),low=so[Math.floor(so.length*.05)]||avg;
-      fpsEl.innerHTML=`${TV?'<b>TV test</b><br>':''}<b>${fps.toFixed(0)} fps</b> now · avg ${(1000/avg).toFixed(0)} · low ${(1000/low).toFixed(0)}<br>${i.calls} draws · ${(i.triangles/1000).toFixed(0)}k tris<br>${Math.round(renderer.domElement.width)}×${Math.round(renderer.domElement.height)} px · ${qmode}`;}
-    if(TV&&!QS.has('test')&&now-adaptT>2000){adaptT=now;if(fps<55&&tvW>640){tvW=Math.max(640,Math.round(tvW*.85));resize();}else if(fps>59&&tvW<1280){tvW=Math.min(1280,Math.round(tvW*1.08));resize();}}
+      fpsEl.innerHTML=`${TV?'<b>'+(BENCH&&bench.i<LEVELS.length?'Detail test '+(bench.i+1)+' of '+LEVELS.length+': '+LEVELS[bench.i].name:'TV test')+'</b><br>':''}<b>${fps.toFixed(0)} fps</b> now · avg ${(1000/avg).toFixed(0)} · low ${(1000/low).toFixed(0)}<br>${i.calls} draws · ${(i.triangles/1000).toFixed(0)}k tris<br>${Math.round(renderer.domElement.width)}×${Math.round(renderer.domElement.height)} px · ${qmode}`;}
+    if(TV&&!BENCH&&!QS.has('test')&&now-adaptT>2000){adaptT=now;if(fps<55&&tvW>640){tvW=Math.max(640,Math.round(tvW*.85));resize();}else if(fps>59&&tvW<1280){tvW=Math.min(1280,Math.round(tvW*1.08));resize();}}
     if(qmode==='auto'&&!QS.has('test')&&now-adaptT>2000){adaptT=now;if(fps<50&&pr>.6){pr=Math.max(.6,pr*.85);resize();}else if(fps>58&&pr<Math.min(devicePixelRatio||1,QUAL.auto.cap)-.01){pr=Math.min(Math.min(devicePixelRatio||1,QUAL.auto.cap),pr*1.08);resize();}}}
   requestAnimationFrame(frame);
 }

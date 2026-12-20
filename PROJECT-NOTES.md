@@ -46,6 +46,7 @@ Duck hunting for the TV. The phone is the gun: you aim by pointing it, Wii-zappe
 ## Golf TV test (Dec 20)
 - `golf-test/` holds a light 3D golf concept scene (three.js) to measure frame rate on the Google TV. It loops a flyover and a demo drive and shows fps (now, average, low) top left.
 - To run it: open https://kcq101.github.io/DuckHunt/?golf on the phone in Chrome and tap **Cast golf TV test**. The phone sends `golftest`; the TV shows `golf-test/?tv=1` full screen over Duck Dash and pauses Duck Dash's drawing. Stop casting to end it.
+- The TV page now runs a detail test: six levels (tree models, ground detail, tree count, shadows, resolution), one 14 s flyover each, then a results table (avg and low fps). `golf-test/?tv=1&loop=1` gives the old looping demo.
 - Duck Dash itself is unchanged when the page is opened without `?golf`.
 
 ## Ideas not built yet
