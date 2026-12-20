@@ -796,6 +796,7 @@ function draw(t){
 
 let last=performance.now(), ftAvg=16, prT=performance.now()+4000, dbgT=0;
 function frame(now){
+  if(window.__golf){ last=now; requestAnimationFrame(frame); return; }   // golf TV test is showing on top
   const ms=now-last, dt=Math.min(.05,ms/1000); last=now;
   ftAvg+=(Math.min(ms,100)-ftAvg)*.05;          // one long frame (a round loading) shouldn't drag the average for seconds
   // Keep it smooth on the Google TV: trade sharpness for frame rate. Only the screen canvas changes size here;
@@ -879,18 +880,24 @@ addEventListener('resize',()=>{ resize(); });
 /* ---------------- Google Cast (same setup as GrindTime Bowling) */
 let castCtx=null, castSender;
 function castSendCode(){ if(!castCtx||!peerOpen) return; try{ castCtx.sendCustomMessage(CAST_NS,castSender,{t:'code',code}); }catch(e){} }
+function openGolfTest(){ if(window.__golf) return; window.__golf=true;
+  const f=document.createElement('iframe'); f.src='golf-test/?tv=1'; f.allow='fullscreen';
+  f.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:9999;background:#000'; document.body.appendChild(f); }
 function loadScript(src,onload){ const sc=document.createElement('script'); sc.src=src; if(onload) sc.onload=onload; sc.onerror=()=>{}; document.head.appendChild(sc); }
 if(TV_MODE){
   sfx.init();
   loadScript('https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js',()=>{ try{
     const ctx=cast.framework.CastReceiverContext.getInstance(), opts=new cast.framework.CastReceiverOptions();
     opts.disableIdleTimeout=true; opts.customNamespaces={[CAST_NS]:cast.framework.system.MessageType.JSON};
-    ctx.addCustomMessageListener(CAST_NS,ev=>{ if(ev.data&&ev.data.t==='hello'){ castSender=ev.senderId; castSendCode(); } });
+    ctx.addCustomMessageListener(CAST_NS,ev=>{ if(ev.data&&ev.data.t==='hello'){ castSender=ev.senderId; castSendCode(); }
+      // Golf TV test (phone opens DuckHunt/?golf): show the golf scene full screen and pause Duck Dash under it
+      if(ev.data&&ev.data.t==='golftest'){ openGolfTest(); try{ ctx.sendCustomMessage(CAST_NS,ev.senderId,{t:'golfok'}); }catch(e){} } });
     ctx.start(opts); castCtx=ctx; castSendCode();
   }catch(e){} });
 } else if(CAST_APP_ID){
   const btn=$('#castBtn'), note=$('#castNote'); let castReady=false;
-  btn.hidden=false; const status=t=>{ note.textContent=t; };
+  const GOLF=qs.has('golf');   // DuckHunt/?golf casts the golf TV test instead of Duck Dash
+  btn.hidden=false; const status=t=>{ note.textContent=t; }; if(GOLF) btn.textContent='Cast golf TV test';
   status('Cast: loading…');
   const goController=c=>{ location.href=c?'play.html?r='+c:'play.html?cast=1'; };
   window.__onGCastApiAvailable=(ok)=>{ try{
@@ -906,6 +913,10 @@ if(TV_MODE){
       try{ await ctx.requestSession(); }catch(e){ toast('Cast cancelled'); return; }
       const ses=ctx.getCurrentSession(); if(!ses) return;
       btn.textContent='Starting on your TV…';
+      if(GOLF){ let ok=false; ses.addMessageListener(CAST_NS,(ns,msg)=>{ let m=msg; try{ if(typeof m==='string') m=JSON.parse(m); }catch(e){ return; }
+          if(m&&m.t==='golfok'&&!ok){ ok=true; btn.textContent='Golf test is on your TV'; toast('Golf test running. The frame rate shows top left on the TV.'); } });
+        const go=()=>ses.sendMessage(CAST_NS,{t:'golftest'}).catch(()=>{}); go(); let n=0; const iv=setInterval(()=>{ if(ok||++n>12){ clearInterval(iv); if(!ok) toast('The TV didn’t answer. Stop casting and try again.'); return; } go(); },1500);
+        return; }
       ses.addMessageListener(CAST_NS,(ns,msg)=>{ let m=msg; try{ if(typeof m==='string') m=JSON.parse(m); }catch(e){ return; }
         if(m&&m.t==='code'&&/^[A-Z]{4}$/.test(m.code)) goController(m.code); });
       const hello=()=>ses.sendMessage(CAST_NS,{t:'hello'}).catch(()=>{});

@@ -43,5 +43,10 @@ Duck hunting for the TV. The phone is the gun: you aim by pointing it, Wii-zappe
 - Performance (Dec 19): blurred layers (sun rays, mist, clouds) are built at 1/2 to 1/4 resolution, which cut round loading from ~1.7 s to ~0.4 s in testing with no visible change. Sounds are synthesized once into clips (OfflineAudioContext, a few takes each) and played back, instead of building a ~15-node synth per quack and per shot; live synthesis is the fallback until the clips are ready. Feathers and score pop-ups are cached images. Screen shake moves in whole pixels.
 - Test hooks on `window.ducks`: `view(0|1|2)` switches the time of day, `spawn(type)` adds a practice duck, `spr` exposes the sprite frames, `sfx._clips` the pre-rendered sounds.
 
+## Golf TV test (Dec 20)
+- `golf-test/` holds a light 3D golf concept scene (three.js) to measure frame rate on the Google TV. It loops a flyover and a demo drive and shows fps (now, average, low) top left.
+- To run it: open https://kcq101.github.io/DuckHunt/?golf on the phone in Chrome and tap **Cast golf TV test**. The phone sends `golftest`; the TV shows `golf-test/?tv=1` full screen over Duck Dash and pauses Duck Dash's drawing. Stop casting to end it.
+- Duck Dash itself is unchanged when the page is opened without `?golf`.
+
 ## Ideas not built yet
 - Pump to reload (jerk the phone down), clay pigeon bonus round, a retriever dog that brings ducks back, per-flock "best shot" callouts, phone-side shot sound.
