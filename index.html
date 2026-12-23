@@ -117,6 +117,7 @@ body.tv #over .btns{display:none}
         <button class="ghost" id="mouseBtn">Play with mouse</button>
         <button class="ghost" id="fsBtn">Full screen</button>
       </div>
+      <p class="fine" style="font-size:16px;margin:8px 0 0">Other games on this TV: open <b>arcade.html</b> on your phone, or <a href="arcade.html" style="color:inherit">tap here</a>.</p>
       <p id="castNote" class="fine" style="opacity:.55;font-size:14px;margin:10px 0 0;min-height:18px"></p>
       <p class="fine" style="opacity:.65;font-size:16px;margin-top:12px">Practice now: shoot the ducks flying behind this screen. 3 rounds, 6 flocks each, unlimited shots. <span style="opacity:.6">v2</span></p>
     </div>
@@ -796,7 +797,7 @@ function draw(t){
 
 let last=performance.now(), ftAvg=16, prT=performance.now()+4000, dbgT=0;
 function frame(now){
-  if(window.__golf){ last=now; requestAnimationFrame(frame); return; }   // golf TV test is showing on top
+  if(window.__golf){ last=now; requestAnimationFrame(frame); return; }   // another game is showing on top
   const ms=now-last, dt=Math.min(.05,ms/1000); last=now;
   ftAvg+=(Math.min(ms,100)-ftAvg)*.05;          // one long frame (a round loading) shouldn't drag the average for seconds
   // Keep it smooth on the Google TV: trade sharpness for frame rate. Only the screen canvas changes size here;
@@ -833,6 +834,7 @@ function startPeer(){
 }
 function onMsg(conn,m){
   if(!m||typeof m!=='object'||typeof m.t!=='string') return;
+  if(m.t==='open'){ if(openGame(m.game,m.r)) try{ conn.send({t:'opened',game:m.game}); }catch(e){} return; }   // arcade.html or another game's phone page
   const p=roster.find(x=>x.conn===conn);
   if(m.t==='hello'){
     const name=String(m.name||'').replace(/\s+/g,' ').trim().slice(0,12)||'Hunter', cid=String(m.cid||'').slice(0,64);
@@ -880,8 +882,17 @@ addEventListener('resize',()=>{ resize(); });
 /* ---------------- Google Cast (same setup as GrindTime Bowling) */
 let castCtx=null, castSender;
 function castSendCode(){ if(!castCtx||!peerOpen) return; try{ castCtx.sendCustomMessage(CAST_NS,castSender,{t:'code',code}); }catch(e){} }
-function openGolfTest(){ if(window.__golf) return; window.__golf=true;
-  const f=document.createElement('iframe'); f.src='golf-test/?tv=1'; f.allow='fullscreen';
+/* Arcade: other games run full screen on top of this page, which keeps the Cast session alive.
+   To add a game, add its TV address here and a button in arcade.html. CODE is replaced by the game's own room code. */
+const GAMES={ duck:'', feats:'/Feats-of-Strength/feats/arena/?tv=1&hub=1&r=CODE', golf:'golf-test/?tv=1' };
+function openGame(id,r){
+  if(!Object.hasOwn(GAMES,id)) return false; const url=GAMES[id], room=/^[A-Z]{4}$/.test(r)?r:''; if(url.includes('CODE')&&!room) return false;
+  document.querySelectorAll('iframe.arcade').forEach(f=>f.remove()); window.__golf=false;
+  if(url) openFrame(url.replace('CODE',room)); return true;
+}
+function openGolfTest(){ if(!window.__golf) openFrame(GAMES.golf); }
+function openFrame(src){ window.__golf=true;
+  const f=document.createElement('iframe'); f.className='arcade'; f.src=src; f.allow='fullscreen; autoplay';
   f.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:9999;background:#000'; document.body.appendChild(f); }
 function loadScript(src,onload){ const sc=document.createElement('script'); sc.src=src; if(onload) sc.onload=onload; sc.onerror=()=>{}; document.head.appendChild(sc); }
 if(TV_MODE){

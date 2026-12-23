@@ -13,6 +13,11 @@ Duck hunting for the TV. The phone is the gun: you aim by pointing it, Wii-zappe
 - Saving in the console didn't work in the phone layout for bowling; use Desktop site mode or a computer.
 - Message namespace: `urn:x-cast:com.grindtime.ducks`. PeerJS peer id: `gtducks-<code>`.
 
+## Shared arcade receiver (Dec 23)
+- This page's Cast ID is shared by Kevin's other games. A phone sends `open {game,r}` over PeerJS using the TV's code; the TV shows that game in a full-screen iframe, pauses Duck Dash underneath, and answers `opened {game}`. Only games listed in `GAMES` (index.html) can open.
+- `arcade.html` is the phone menu. Feats of Strength's host desk also sends `open` itself.
+- PeerJS is used, not Cast messages, because the backup Cast launcher can't carry messages.
+
 ## How it plays
 - 3 rounds (Dawn, Midday, Sunset), 6 flocks per round, unlimited shots (set SHELLS = 3 in index.html for classic 3 per flock). Everyone shoots at once; first hit takes the duck.
 - Flock size grows with players (2 ducks solo, up to 4). Ducks get faster each round, and escape sooner.
